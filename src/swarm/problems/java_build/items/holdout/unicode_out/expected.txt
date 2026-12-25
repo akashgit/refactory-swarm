@@ -1,0 +1,11 @@
+naïve café — 日本語 ✓
+chars=18 codepoints=18
+café equals caf\u00e9: true
+ * Grüß Gott (9)
+ * Γειά σου κόσμε (14)
+ * Привет, мир (11)
+ * שלום עולם (9)
+ * 你好，世界 (5)
+ * 안녕하세요 (5)
+rocket 🚀 chars=2 codepoints=1 U+1F680
+π ≈ 3.14159, € 9,99, ½ + ¼ = ¾

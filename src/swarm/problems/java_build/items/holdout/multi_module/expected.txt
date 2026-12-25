@@ -1,0 +1,7 @@
+RECEIPT
+Coffee beans    2 x   $12.49 =    $24.98
+Java in Depth   1 x   $39.00 =    $39.00
+USB cable       3 x    $7.99 =    $23.97
+subtotal                           $87.95
+tax                                 $2.54
+TOTAL                              $90.49

@@ -1,0 +1,4 @@
+# TextFilter providers shipped with the host
+com.plugins.impl.UpperCaseFilter
+com.plugins.impl.ReverseFilter
+com.plugins.impl.VowelStripFilter

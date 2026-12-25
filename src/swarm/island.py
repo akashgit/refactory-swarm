@@ -1,0 +1,163 @@
+"""An island: a board, a framing, some agent slots, and a scheduler written in code.
+
+The scheduler turns Refactory's stages into tasks: research when the island knows nothing,
+strategize when it has too few open strategies, review elites that have no review, otherwise build.
+Build mode (new lineage / refine / crossover) is chosen by an epsilon-greedy bandit rewarded by
+improvement, so effort shifts to whatever has been working on this island.
+"""
+
+from __future__ import annotations
+
+import random
+from collections import Counter
+from dataclasses import dataclass, field
+
+from .board import Board, Candidate
+from .tasks import IslandView, TaskSpec
+
+
+@dataclass
+class IslandConfig:
+    policy: str = "full"  # full | bon
+    min_open_strategies: int = 2
+    review_ratio: float = 0.34  # at most ~1 review per 3 builds
+    elite_k: int = 3
+    epsilon: float = 0.25
+    strategy_builds: int = 2  # builds per strategy before it is marked tried
+    show_notes: bool = True
+
+
+@dataclass
+class ModeStat:
+    n: int = 0
+    reward: float = 0.0
+
+    def mean(self) -> float:
+        return (self.reward + 1.0) / (self.n + 2.0)
+
+
+class Island:
+    def __init__(self, index: int, framing: str, cfg: IslandConfig, slots: int,
+                 seed: Candidate | None) -> None:
+        self.index = index
+        self.framing = framing
+        self.framings_used = [framing] if framing else []
+        self.cfg = cfg
+        self.slots = slots
+        self.board = Board()
+        if seed is not None:
+            self.board.candidates.append(seed)
+        self.inflight: dict[str, TaskSpec] = {}
+        self.builds = 0
+        self.reviews = 0
+        self.mode_stats: dict[str, ModeStat] = {m: ModeStat() for m in ("new", "refine", "crossover")}
+        self.epoch_start_best = self.board.best_score()
+        self.epochs_stalled = 0
+        self.resets = 0
+
+    @property
+    def view(self) -> IslandView:
+        return IslandView(self.index, self.framing, self.board, self.cfg.show_notes)
+
+    def free_slots(self) -> int:
+        return self.slots - len(self.inflight)
+
+    # ── scheduler ────────────────────────────────────────────────────────────
+
+    def next_task(self, rng: random.Random) -> TaskSpec:
+        if self.cfg.policy == "bon":
+            return TaskSpec("build", self.index, mode="bon")
+        b = self.board
+        busy = Counter(t.kind for t in self.inflight.values())
+        if not any(n.kind == "research" for n in b.notes) and busy["research"] == 0:
+            return TaskSpec("research", self.index)
+        if len(b.open_strategies()) + busy["strategize"] < self.cfg.min_open_strategies:
+            return TaskSpec("strategize", self.index)
+        if self.reviews + busy["review"] < self.cfg.review_ratio * self.builds + 1:
+            reviewing = {t.target.id for t in self.inflight.values() if t.kind == "review" and t.target}
+            for e in b.elites(self.cfg.elite_k):
+                if e.origin != "seed" and b.review_of(e.id) is None and e.id not in reviewing:
+                    return TaskSpec("review", self.index, target=e)
+        return self._build_task(rng)
+
+    def _build_task(self, rng: random.Random) -> TaskSpec:
+        b = self.board
+        elites = [e for e in b.elites(self.cfg.elite_k)]
+        non_seed = [e for e in elites if e.origin != "seed"]
+        open_s = sorted(b.open_strategies(), key=lambda s: s.builds)
+        available: list[str] = []
+        if open_s:
+            available.append("new")
+        if non_seed:
+            available.append("refine")
+        partners = non_seed + b.migrants()
+        if len(non_seed) >= 1 and len({c.lineage for c in partners}) >= 2:
+            available.append("crossover")
+        if not available:
+            # Nothing built yet and no strategy: refine the seed.
+            return TaskSpec("build", self.index, mode="refine", parents=[elites[0]] if elites else [])
+        if rng.random() < self.cfg.epsilon:
+            mode = rng.choice(available)
+        else:
+            mode = max(available, key=lambda m: (self.mode_stats[m].mean(), rng.random()))
+        if mode == "new":
+            strategy = open_s[0]
+            strategy.builds += 1
+            if strategy.builds >= self.cfg.strategy_builds:
+                strategy.status = "tried"
+            return TaskSpec("build", self.index, mode="new", strategy=strategy)
+        if mode == "refine":
+            inflight_parents = Counter(
+                p.id for t in self.inflight.values() if t.kind == "build" for p in t.parents[:1])
+            weights = [(0.6 if i == 0 else 0.4 / max(1, len(non_seed) - 1)) / (1 + inflight_parents[e.id])
+                       for i, e in enumerate(non_seed)]
+            parent = rng.choices(non_seed, weights=weights)[0]
+            return TaskSpec("build", self.index, mode="refine", parents=[parent])
+        a = non_seed[0] if rng.random() < 0.6 else rng.choice(non_seed)
+        others = [c for c in partners if c.lineage != a.lineage]
+        migrants = [c for c in others if c.origin == "migrant"]
+        b_ = rng.choice(migrants) if migrants and rng.random() < 0.5 else rng.choice(others)
+        return TaskSpec("build", self.index, mode="crossover", parents=[a, b_])
+
+    def record_build(self, task: TaskSpec, best_before: float, best_task_score: float | None) -> float:
+        """Update bandit statistics; returns the reward."""
+        self.builds += 1
+        if task.mode not in self.mode_stats or best_task_score is None:
+            reward = 0.0
+        elif best_task_score > best_before + 1e-12:
+            reward = 1.0
+        elif task.parents and best_task_score > task.parents[0].score + 1e-12:
+            reward = 0.5
+        else:
+            reward = 0.0
+        if task.mode in self.mode_stats:
+            st = self.mode_stats[task.mode]
+            st.n += 1
+            st.reward += reward
+        return reward
+
+    def reset(self, framing: str, seed: Candidate | None) -> None:
+        self.framing = framing
+        self.framings_used.append(framing)
+        self.board = Board()
+        if seed is not None:
+            self.board.candidates.append(seed)
+        self.builds = 0
+        self.reviews = 0
+        self.mode_stats = {m: ModeStat() for m in ("new", "refine", "crossover")}
+        self.epoch_start_best = self.board.best_score()
+        self.epochs_stalled = 0
+        self.resets += 1
+
+    def snapshot(self) -> dict:
+        return {
+            "island": self.index,
+            "framing": self.framing[:200],
+            "slots": self.slots,
+            "builds": self.builds,
+            "reviews": self.reviews,
+            "stalled": self.epochs_stalled,
+            "resets": self.resets,
+            "modes": {m: [s.n, round(s.reward, 2)] for m, s in self.mode_stats.items()},
+            **self.board.snapshot(),
+        }

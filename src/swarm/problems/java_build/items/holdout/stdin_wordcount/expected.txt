@@ -1,0 +1,25 @@
+a 2
+and 1
+barks 1
+brown 1
+dog 4
+end 1
+extra 1
+fox 3
+has 1
+indented 1
+jumps 1
+last 1
+lazy 2
+line 2
+newline 1
+no 1
+over 1
+quick 2
+runs 1
+spaces 1
+the 5
+with 1
+witted 1
+--
+lines=6 words=36 distinct=23

@@ -1,0 +1,12 @@
+Shape report
+============
+circle r=1.50        area=7.07
+rectangle 2.00x3.00  area=6.00
+square 4.00          area=16.00
+triangle             area=6.00
+degenerate circle    area=0.00
+total area=35.07
+a string of length 5
+nothing
+unknown Integer
+second shape is taller than wide: 2.00 < 3.00

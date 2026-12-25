@@ -1,0 +1,6 @@
+# name   hex
+white    #ffffff
+red      #e63946
+teal     #2a9d8f
+navy     #1d3557
+gold     #e9c46a

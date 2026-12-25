@@ -1,0 +1,5 @@
+=== Messages Demo ===
+1. Hello from messages.properties
+2. Hello from messages.properties
+3. Hello from messages.properties
+Goodbye, and thanks for all the classpath entries.

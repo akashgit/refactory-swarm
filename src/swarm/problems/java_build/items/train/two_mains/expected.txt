@@ -1,0 +1,4 @@
+Inventory tool
+items: 4
+total units: 745
+largest: nuts (340)

@@ -1,0 +1,6 @@
+input: Service Loader Demo
+filters found: 3
+  reverse -> omeD redaoL ecivreS
+  strip-vowels -> Srvc Ldr Dm
+  upper -> SERVICE LOADER DEMO
+chained: MD RDL CVRS

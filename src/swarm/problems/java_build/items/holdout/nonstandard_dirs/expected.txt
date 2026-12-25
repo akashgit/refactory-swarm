@@ -1,0 +1,6 @@
+Color Mixer 0.9
+base white #ffffff, weight 35%
+red      #e63946 -> #f6babe
+teal     #2a9d8f -> #b4ddd8
+navy     #1d3557 -> #b0b8c4
+gold     #e9c46a -> #f7eacb

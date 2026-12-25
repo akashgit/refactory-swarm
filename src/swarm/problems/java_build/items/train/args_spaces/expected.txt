@@ -1,0 +1,7 @@
+argc=6
+[one]
+[hello world]
+[*]
+[  spaced  out  ]
+[$HOME]
+[it's]

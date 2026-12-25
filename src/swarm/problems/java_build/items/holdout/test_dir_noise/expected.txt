@@ -1,0 +1,8 @@
+Ledger (base currency USD)
+2024-01-03  Opening balance            2,500.00 USD  ->   2,500.00 USD
+2024-01-05  Office rent               -1,200.00 USD  ->  -1,200.00 USD
+2024-01-09  Consulting (EU client)       800.00 EUR  ->     868.00 USD
+2024-01-15  Software licences           -159.99 USD  ->    -159.99 USD
+2024-01-20  Conference refund            125.00 GBP  ->     158.75 USD
+balance: 2,166.76 USD
+largest expense: Office rent

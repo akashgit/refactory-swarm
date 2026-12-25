@@ -1,0 +1,10 @@
+## Spring Stock Count (4 lines) ##
++-----------------+-----+--------+
+|      Item       | Qty | Status |
++-----------------+-----+--------+
+| Widget Pro      |  12 |   ok   |
+| Gadget * Max    |   7 |  LOW   |
+| Nut & Bolt (M6) | 150 |   ok   |
+|   padded name   |   3 |  LOW   |
++-----------------+-----+--------+
+Total units: 172

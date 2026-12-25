@@ -1,0 +1,7 @@
+Stock report for MAIN-01
+A-100  Anchor bolt           250 @    0.45 =    112.50
+B-200  Bracket                40 @    3.25 =    130.00
+C-300  Cable tie (100 pk)     12 @    8.99 =    107.88
+D-400  Drill bit set           0 @   24.99 =      0.00
+total value: 350.38
+out of stock: 1

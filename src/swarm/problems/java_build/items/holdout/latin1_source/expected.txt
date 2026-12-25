@@ -1,0 +1,11 @@
+Grüße aus München!
+Länge von "Grüße": 5
+korrekt dekodiert: true
+ - Äpfel [5]
+ - Öl [2]
+ - Übermäßig [9]
+ - ¿Qué tal, señor? [16]
+ - Ça va, garçon [13]
+ - Smørrebrød [10]
+ - Ångström [8]
+Temperatur: 21 °C, Anteil: ½, Preis: 3 £

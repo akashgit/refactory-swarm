@@ -1,0 +1,20 @@
+[project]
+name = "swarm"
+version = "0.1.0"
+description = "Swarm Refactory: homogeneous agents in islands with a global layer"
+authors = [
+    { name = "akashgit", email = "akash.brain@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic[vertex]>=2.25.0",
+    "numpy>=2.5.5",
+    "scipy>=1.18.1",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
+
+[project.scripts]
+swarm = "swarm.cli:main"

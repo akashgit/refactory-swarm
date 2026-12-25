@@ -1,0 +1,7 @@
+Word report (textutil 1.0)
+============================================
+Classpath............. vowels=2 reversed=htapssalc
+Jar Files............. vowels=3 reversed=selif RAJ
+Compiler.............. vowels=3 reversed=relipmoc
+Java Virtual Machine.. vowels=8 reversed=enihcam LAUTRIV avaj
+============================================

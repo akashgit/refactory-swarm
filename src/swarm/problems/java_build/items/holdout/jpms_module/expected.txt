@@ -1,0 +1,5 @@
+module: com.example.greet
+providers: 3
+de: Hallo, Duke!
+en: Hello, Duke!
+es: Hola, Duke!

@@ -1,0 +1,142 @@
+# Swarm Refactory: proposal (v0, 2026-12-24)
+
+Background and evidence: `research/00-synthesis.md`.
+
+## 1. Thesis
+
+Refactory today is an orchestration of predefined specialists (researcher, strategist, designer,
+builder, QA) in a fixed graph. The swarm version keeps the *work* of those stages but changes who does
+it and how it is arranged:
+
+1. **Stages become tasks, not agents.** Research, strategize, build, review (and, for software,
+   design) are task types. Every agent is the same program and can take any task. Which task runs
+   next is decided by a scheduler from measured productivity, the way Co-Scientist's supervisor
+   reweights its workers, rather than by a fixed graph.
+2. **Two levels.** Local *islands* do the work; a thin *global* layer does selection, knowledge
+   transfer and compute allocation. This mirrors what actually worked at scale (OpenAI's
+   Navier–Stokes run: groups that talk internally, a consolidator that carries insights between
+   groups, humans reallocating effort) and what the evolutionary literature finds (sparse
+   migration beats both isolation and full visibility).
+3. **Homogeneous code, heterogeneous state.** Copies of one model are correlated (30 debating
+   copies ≈ 1.2 effective agents). Diversity is engineered through state: each island gets a
+   different framing of the problem, its own board and inspiration set, and only curated news
+   from other islands.
+4. **Selection is the bottleneck, so the verifier is first-class.** Agents see a local grader.
+   The global layer holds a held-out grader the agents never see, and selects on it.
+5. **Every result is compute-matched.** The swarm is always compared at equal dollars with
+   best-of-N, a single agent running the same task loop, and a flat swarm without islands.
+
+## 2. Architecture
+
+```
+                         ┌──────────────────── GLOBAL LAYER ─────────────────────┐
+                         │ framer      : K different framings of the problem      │
+                         │ archive     : best per island + overall, lineage       │
+                         │ consolidator: distills lessons per island (LLM)        │
+                         │ migration   : ring; lessons + one elite per epoch      │
+                         │ allocator   : moves slots toward improving islands     │
+                         │ reset       : stalled island → new framing, reseeded   │
+                         │ holdout gate: hidden grader, final selection           │
+                         └───────┬──────────────┬──────────────┬─────────────────┘
+                                 │ packets      │              │
+                   ┌─────────────▼───┐ ┌────────▼────────┐ ┌───▼─────────────┐
+                   │ ISLAND 0        │ │ ISLAND 1        │ │ ISLAND K-1      │
+                   │ framing         │ │ framing         │ │ framing         │
+                   │ board: notes,   │ │ ...             │ │ ...             │
+                   │  strategies,    │ │                 │ │                 │
+                   │  candidates,    │ │                 │ │                 │
+                   │  reviews        │ │                 │ │                 │
+                   │ scheduler (code)│ │                 │ │                 │
+                   │ local grader    │ │                 │ │                 │
+                   │ slots: agents ──┼─┼─ same program, bounded sessions ───┤
+                   └─────────────────┘ └─────────────────┘ └─────────────────┘
+```
+
+### Task types (the Refactory stages)
+
+| Task | Input (a slice of the island board) | Output | Tools |
+|---|---|---|---|
+| research | problem brief, framing, existing notes | insight notes (known results, pitfalls, techniques) | none (single call) |
+| strategize | brief, framing, notes, tried strategies and outcomes, lessons from other islands | one strategy card that differs from what is on the board | none |
+| build | brief, framing, a strategy card *or* parent candidate(s) + their reviews, notes | a candidate artifact | `evaluate` (local grader, counted), `run_python` / `bash` scratch, `submit` |
+| review | a top candidate, its code and grader feedback | diagnosis + concrete next steps | none |
+| consolidate (global) | every island's elites, strategies, reviews | per-island lessons + a "state of the search" note | none |
+| frame (global) | brief | K distinct angles of attack, one per island | none |
+
+Each task is a **fresh, bounded session**. No agent accumulates a growing context (the v2 research
+director's quadratic 17M-token session is the failure this avoids). Continuity lives in the board.
+
+### Local scheduler (code, not an LLM)
+
+Per free slot: research if the island has none; strategize if fewer than two open strategies;
+review a top candidate that has no review; otherwise build. Build mode is chosen by a bandit over
+{new lineage from a strategy, refine an elite with its review, crossover of two lineages}, rewarded
+by improvement per dollar. A code scheduler is cheap, deterministic and can verify (it reads grader
+scores), which is what the hierarchy evidence asks of a supervisor.
+
+### Global layer
+
+- **Epoch** = a fixed number of completed builds per island (default 4). Migration interval is the
+  most sensitive island-model hyperparameter, so it is a knob.
+- **Consolidation**: one LLM call per epoch reads all islands and writes per-island lessons.
+- **Migration**: ring topology. Island *i* receives island *i−1*'s lessons and best candidate (as an
+  inspiration entry, never overwriting its own lineage).
+- **Allocation**: a slot moves from an island with no improvement for two epochs to the island with
+  the best recent improvement (minimum one slot each).
+- **Reset**: an island stalled for R epochs (default 3), and not holding the global best, is wiped
+  and restarted with a fresh framing that avoids approaches already tried.
+- **Holdout gate**: each epoch, island bests are scored on the hidden grader; the final answer is
+  the best on it.
+
+### Runtime
+
+- Python asyncio; one process; Claude on Vertex through the Anthropic SDK; one concurrency
+  semaphore; agent loop owned by us (append-only messages, prompt caching).
+- State: `runs/<id>/events.jsonl` (single writer), content-addressed `objects/`, `summary.json`.
+- Budget: dollars and candidate counts, checked before each task and charged after each call.
+- Sandboxed evaluation in subprocesses with timeouts.
+
+This is deliberately *not* built on the DSH runtime: v2 boots one DSH process per agent, caps
+subagents at 8 and walks one CEO cursor, which cannot host a swarm. Where v2 building blocks matter
+(budgets, validation gate, final evaluation), the same ideas are re-expressed here in a few dozen
+lines; porting back into Refactory as a `Package.strategies` method is step 5 below.
+
+## 3. Problems for the first experiments
+
+1. **Flora's math tasks** (Jia et al. 2026; scorers and best-known values copied from
+   `refactory_packages/discovery_math`): Heilbronn (13 points, convex), C2 autocorrelation, circle
+   packing (26). Circle packing is near ceiling for a good harness, so it is a sanity check; Heilbronn
+   and C2 have headroom. Cheap numeric verifier, no holdout (the objective is the objective).
+2. **Java build (generalized `java_build_pack`)**: write one `build.sh` that compiles and runs *any*
+   small Java source tree (flat, Maven, Gradle, multi-module, resources, lib jars, service loaders,
+   source encodings, JPMS, tests to exclude). 6 visible train trees; 12 hidden holdout trees with
+   new twists. This is a software-engineering problem where research, strategy and review should
+   matter, and the held-out grader measures generalization rather than fitting the visible trees.
+
+## 4. Experiments
+
+Same model (Claude Opus 5.5 on Vertex) and same dollar budget per arm:
+
+| Arm | Description |
+|---|---|
+| `bon` | independent build tasks from the seed, no board, no sharing |
+| `single` | one island, one slot, all task types, no global layer |
+| `flat` | one island, S slots, full visibility, no global layer |
+| `swarm` | K islands × k slots + global layer |
+
+Metrics: best score (and holdout for Java) vs. dollars; candidates evaluated; effective lineages
+(inverse Simpson index over lineage roots of the top candidates); per-task-type productivity;
+takeover events; dollars per improvement.
+
+## 5. Plan
+
+1. Tonight: engine, task types, islands, global layer, baselines, both problems, first comparison
+   runs at small budgets. Write up results in `RESULTS.md`.
+2. Next: repeat runs (seeds) for variance; sweep migration interval and island count; add a second
+   model family for diversity (the strongest lever in the literature).
+3. Then: a weak-verifier phase (design documents judged by tournament, Co-Scientist style) to test
+   the swarm where Refactory's research/design stages actually live.
+4. Then: scale (hundreds of concurrent agents): a queue-based runtime with a content-addressed
+   artifact store (the vault's Factory Ledger), cheaper models as workers under stronger judges.
+5. Port the winning arrangement into Refactory v2 as an outer-loop method
+   (`Package.strategies`), so it can search over harnesses as well as solutions.
