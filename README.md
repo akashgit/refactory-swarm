@@ -10,16 +10,22 @@ Results: `RESULTS.md`.
 ```
 src/swarm/
   engine.py      runs, workers, global layer (framing, consolidation, ring migration, allocation,
-                 resets, holdout gate), arms: swarm | flat | single | bon
+                 resets, holdout gate), arms: swarm | flat | single | bon | islands
+                 (framed but isolated), plus --no-migrant (lessons-only migration)
   island.py      island board + code scheduler (task choice, build-mode bandit)
   board.py       notes, strategies, candidates (add-only, lineage), reviews
   tasks.py       task prompts and JSON schemas (the Refactory stages)
   agent.py       the one agent program: structured single calls and the build tool loop
   llm.py         Claude on Vertex (streaming, refusal fallback, cost accounting, concurrency)
   budget.py      dollar/candidate budgets with reservations
-  problems/      math_tasks.py (circle_packing, heilbronn, c2), java_build/ (18+ verified trees)
+  problems/      math_tasks.py (circle_packing, heilbronn, c2), java_build/ (30 verified trees:
+                 java_build, java_build_hard, java_build_mixed splits)
   report.py, cli.py, mock.py, sandbox.py, store.py
 scripts/experiment.sh   four arms on one problem at one budget, then compare
+scripts/overnight*.sh   the queued batches behind RESULTS.md (e1-e8)
+scripts/analyze.py      which mode / mechanism produced each improvement, ancestry of the best
+scripts/reeval_interleaved.py  re-run finals together (time-bounded graders are load-sensitive)
+scripts/holdout_all.py  score every train-perfect candidate on the hidden splits
 scripts/watch.py        live progress from event logs
 research/               dossiers on re:factory v1, Refactory v2, named works, swarm literature
 ```
