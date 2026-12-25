@@ -78,6 +78,7 @@ class LLM:
         self.effort = effort
         self.sem = asyncio.Semaphore(concurrency)
         self.on_call = on_call
+        self.mid_stream_retries = 0
         self.client = AsyncAnthropicVertex(
             project_id=project_id or os.environ.get("ANTHROPIC_VERTEX_PROJECT_ID", "YOUR_GCP_PROJECT"),
             region=region or os.environ.get("CLOUD_ML_REGION", "global"),
@@ -115,10 +116,22 @@ class LLM:
         if tools:
             kwargs["tools"] = tools
         state = fallback_state or BetaFallbackState()
-        async with self.sem:
-            with state:
-                async with self.client.beta.messages.stream(**kwargs) as stream:
-                    message = await stream.get_final_message()
+        message = None
+        for attempt in range(5):
+            try:
+                async with self.sem:
+                    with state:
+                        async with self.client.beta.messages.stream(**kwargs) as stream:
+                            message = await stream.get_final_message()
+                break
+            except (anthropic.APIConnectionError, anthropic.InternalServerError):
+                # The SDK retries failed requests, but not a stream that drops midway. The history
+                # is append-only, so re-sending the identical request is safe. The aborted
+                # attempt's tokens are not reported back, so they are not charged.
+                self.mid_stream_retries += 1
+                if attempt == 4:
+                    raise
+                await asyncio.sleep(min(60.0, 5.0 * 2**attempt))
         served_by = getattr(message, "model", None) or kwargs["model"]
         cost, usage = usage_cost(served_by, message.usage)
         record = CallRecord(served_by, cost, usage, str(message.stop_reason), dict(tag or {}))

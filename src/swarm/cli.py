@@ -40,11 +40,13 @@ def main() -> None:
     r.add_argument("--name", default="")
     r.add_argument("--out", default="runs")
     r.add_argument("--target", type=float, default=None, help="stop once best score >= target")
+    r.add_argument("--max-wall", type=float, default=None, help="stop starting tasks after N seconds")
     r.add_argument("--mock", action="store_true")
     rp = sub.add_parser("report", help="describe finished runs")
     rp.add_argument("runs", nargs="+")
     cp = sub.add_parser("compare", help="compare finished runs")
     cp.add_argument("runs", nargs="+")
+    cp.add_argument("--at", type=float, action="append", help="dollar cutoff (repeatable)")
     a = ap.parse_args()
     if a.cmd == "run":
         cfg = RunConfig(
@@ -52,7 +54,7 @@ def main() -> None:
             islands=a.islands, slots_per_island=a.slots, seed=a.seed, name=a.name, out_root=a.out,
             model=a.model, models=_kv(a.route), efforts=_kv(a.effort), concurrency=a.concurrency,
             max_evals=a.max_evals, max_scratch=a.max_scratch, epoch_builds_per_island=a.epoch,
-            reset_after=a.reset_after, target=a.target, mock=a.mock,
+            reset_after=a.reset_after, target=a.target, max_wall_s=a.max_wall, mock=a.mock,
         )
         summary = asyncio.run(run(cfg))
         print(report.describe(summary))
@@ -61,7 +63,7 @@ def main() -> None:
             print(report.describe(report.load(d)))
             print()
     elif a.cmd == "compare":
-        print(report.compare(a.runs))
+        print(report.compare(a.runs, a.at))
 
 
 if __name__ == "__main__":

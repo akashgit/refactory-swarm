@@ -34,4 +34,5 @@ def progress(run_dir: Path) -> str:
 
 if __name__ == "__main__":
     for d in sys.argv[1:]:
-        print(progress(Path(d)))
+        if (Path(d) / "events.jsonl").exists():
+            print(progress(Path(d)))

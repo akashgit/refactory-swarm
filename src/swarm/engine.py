@@ -68,6 +68,7 @@ class RunConfig:
     epoch_builds_per_island: int = 4
     reset_after: int = 3
     target: float | None = None  # stop starting new tasks once the best score reaches this
+    max_wall_s: float | None = None  # stop starting new tasks after this much wall time
     mock: bool = False
 
     def shape(self) -> tuple[int, int, bool, IslandConfig]:
@@ -352,6 +353,8 @@ class Run:
 
     async def _worker(self, wid: int) -> None:
         while True:
+            if self.cfg.max_wall_s is not None and time.time() - self.t0 > self.cfg.max_wall_s:
+                self._stopping = True
             if self._stopping:
                 return
             island = self._pick_island()

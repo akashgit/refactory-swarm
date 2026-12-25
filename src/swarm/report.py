@@ -8,7 +8,41 @@ from typing import Any
 
 
 def load(run_dir: str | Path) -> dict[str, Any]:
-    return json.loads((Path(run_dir) / "summary.json").read_text())
+    path = Path(run_dir) / "summary.json"
+    if path.exists():
+        return json.loads(path.read_text())
+    return from_events(Path(run_dir))
+
+
+def from_events(run_dir: Path) -> dict[str, Any]:
+    """A partial summary of a run that has not finished (or was stopped)."""
+    ev = [json.loads(line) for line in (run_dir / "events.jsonl").open()]
+    cfg = next(e["config"] for e in ev if e["ev"] == "start")
+    seed = next((e["score"] for e in ev if e["ev"] == "seed"), 0.0)
+    traj, best, valid, lineages = [], 0.0, 0, set()
+    by_kind: dict[str, float] = {}
+    spent = 0.0
+    for e in ev:
+        if e["ev"] == "call":
+            by_kind[e.get("kind", "?")] = by_kind.get(e.get("kind", "?"), 0.0) + e["cost"]
+            spent = max(spent, e.get("spent", 0.0))
+        if e["ev"] == "candidate" and e.get("origin") != "migrant":
+            if e["valid"]:
+                valid += 1
+                best = max(best, e["score"])
+                lineages.add(e["lineage"])
+            traj.append([e["spent"], best, e["candidates"]])
+    return {
+        "run": str(run_dir), "problem": cfg["problem"], "arm": cfg["arm"] + "*", "seed_score": seed,
+        "final": None, "best_local": best,
+        "budget": {"usd_cap": cfg["budget_usd"], "spent": spent,
+                   "candidates": traj[-1][2] if traj else 0, "by_kind": by_kind},
+        "candidates_valid": valid, "effective_lineages_top10": 0.0, "lineages_total": len(lineages),
+        "epochs": sum(1 for e in ev if e["ev"] == "epoch"), "errors":
+            sum(1 for e in ev if e["ev"] == "task_error"), "wall_s": ev[-1]["t"], "islands": [],
+        "trajectory": traj, "target": cfg.get("target"), "target_hit":
+            next(({"spent": e["spent"]} for e in ev if e["ev"] == "target_hit"), None),
+    }
 
 
 def best_at(trajectory: list[list[float]], usd: float) -> float:
@@ -46,9 +80,10 @@ def describe(s: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def compare(run_dirs: list[str]) -> str:
+def compare(run_dirs: list[str], at: list[float] | None = None) -> str:
     rows = [load(d) for d in run_dirs]
-    marks = sorted({round(m, 2) for s in rows for m in (s['budget']['usd_cap'] * x for x in (0.25, 0.5, 1.0))})
+    marks = sorted(at) if at else sorted(
+        {round(m, 2) for s in rows for m in (s['budget']['usd_cap'] * x for x in (0.25, 0.5, 1.0))})
     head = f"{'problem':<15}{'arm':<8}{'spent':>8}{'cands':>7}{'best':>11}" + "".join(
         f"{'@$' + format(m, 'g'):>10}" for m in marks) + f"{'val':>8}{'test':>8}{'effL':>6}{'$@tgt':>8}"
     out = [head, "-" * len(head)]

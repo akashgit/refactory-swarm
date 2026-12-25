@@ -1,0 +1,4 @@
+Release notes for ${project.name} ${project.version}
+Owner: ${owner}
+Highlights:
+${highlights}
