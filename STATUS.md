@@ -21,6 +21,14 @@ runs on remote CPU cluster (not the Mac, for heat): CPU workspace `swarm` (node 
   (existential, no algorithm). New problems `merit307`, `merit4099` (score = F / 6.3421, the
   Jedwab–Katz–Schmidt asymptotic for explicit constructions). Screen `scripts/iter2_screen_merit.sh`
   ($40, single + bon at $10 each); done when `runs/i2-merit.done` exists.
+- **Merit screen result (18:15):** fails the other way. Every arm hits the Legendre-type
+  construction at once (F = 6.3297 at N=307; 1.009 at N=4099) and nothing beats it: 48 bon and 24
+  single candidates, all modes. Offline probes with the agents' own tabu code: 5 min at N=307 gives
+  no gain; LABS search cost grows ~1.34^N. Floor = ceiling, so arms tie. Not used further.
+- **C2 second batch** (`scripts/iter2_c2b.sh`, $300, launched 18:20): seeds 3–5 of flat, bon,
+  islands, single (names `i2b-c2-*`), one seed of every arm per wave. Ends with a combined
+  interleaved re-evaluation of all 21 iteration-2 C2 finals + night 1's 14
+  (`runs/i2-c2-all.reeval.txt`); done when `runs/i2b-c2.done` exists (expected ~02:00–03:00).
 - **Aborted first launch** ($15.89, `runs/aborted/i2-c2-blas/`): each controller's unpinned OpenBLAS
   spun ~27 cores (it scores candidates in-process), so 9 runs used all 140 cores and starved the
   time-bounded programs. Fixed in `swarm/__init__.py` (threads pinned to 1). The same thing very
@@ -31,7 +39,7 @@ runs on remote CPU cluster (not the Mac, for heat): CPU workspace `swarm` (node 
 - **Credential:** Akash's ADC is in RAM only on the workspace (`$GOOGLE_APPLICATION_CREDENTIALS`,
   mode 600). A backstop deletes it at ~10:40 local on 12-26; delete it yourself when the round
   ends: `ssh cpu-server rm -rf (RAM-only credential directory)`. Then `cluster-cli stop swarm`.
-- Spend committed: ≈ $321 of ~$700 (C2 $225, aborted $16, first screens ~$40, merit screen $40). The rest is for a follow-up comparison on a problem that passes
+- Spend committed: ≈ $620 of ~$700 (C2 $225 + $300, aborted $16, screens ~$80). The rest is slack; a follow-up comparison on a problem that passes
   the screen.
 
 ## Night 1
