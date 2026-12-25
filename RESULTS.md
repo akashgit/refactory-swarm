@@ -172,6 +172,12 @@ after two migrations islands 0 and 1 hold the same lineage (both at 0.9796 at ep
 three islands are searching the same basin. Without artifacts, island 2 instead ran its own
 crossover chain (0.9837 → 0.9873 → 0.9878 → 0.9889 → 0.9891) mixing its own lineages.
 
+e6 replicated the baselines: flat 0.9817 → **0.9803**, bon 0.9806 → **0.9800** (recorded). Both
+are tight across replicates and both sit below every configuration that keeps lineages apart
+(islands 0.9865, swarm-nomig 0.9891, single 0.9864). Bon has no sharing at all but also no
+iteration, so the pattern so far is: *iterate within a lineage; do not ship artifacts between
+lineages*.
+
 This is consistent with the literature's warning (Cao et al.: too much visibility collapses
 diversity) — one elite per epoch over a 3-island ring is apparently already "too much" at this
 scale. One replicate each, on a noisy grader: e8 adds a third replicate of all five configurations.
