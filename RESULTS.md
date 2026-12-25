@@ -110,9 +110,29 @@ the literature, reproduced on our own problem. Two consequences for the design:
 2. The local grader must not saturate. e7 (`java_build_mixed`) moves 6 hard trees into train
    (12 train, 9 val, 9 test) so the search has something to climb.
 
-## e2: Heilbronn triangles ($10 per arm, stop at 0.9999)
+## e2: Heilbronn triangles, n=13 ($10 per arm, stop at 0.9999)
 
-*(queued)*
+Score = (min triangle area / hull area) / 0.0309369 (best known). Seed: 0.0104.
+
+| arm | spent | candidates | $ to reach 0.9999 | final |
+|---|---|---|---|---|
+| bon | 2.46 | 9 | **0.93** | 1.0000103 |
+| single | 1.27 | 3 | 1.19 | 1.0000103 |
+| swarm | 4.55 | 16 | 3.05 | 1.0000103 |
+| flat | 8.67 | 24 | 7.57 | 1.0000103 |
+
+Every arm ends on the *same* value, 1.0000103 — the known-best configuration polished slightly
+tighter with SLSQP and hardcoded (agents say so in their summaries; exact-Fraction check agrees).
+So this problem measures dollars-to-known-optimum, and that favours the cheapest exploration
+strategy: one bon sample hit it for $0.93; the single agent's third candidate hit it for $1.19.
+The swarm pays its startup tax (frame + research + strategize on three islands, ~$2 before the
+first build lands) and then hit it on island 1's first "new" build. Flat reached it by a 1-step
+refine of a mediocre candidate after $7.57.
+
+Reading: when the base model can essentially produce the answer in one shot, any structure is
+overhead, and the honest baseline (bon / single) wins. This matches Flora et al.'s conditional
+finding. Heilbronn n=13 should be dropped as a discriminating benchmark (as circle packing n=26
+was in earlier refactory experiments).
 
 ## e4: Circle packing, n=26 ($10 per arm, stop at 0.9999)
 
