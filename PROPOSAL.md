@@ -140,3 +140,42 @@ takeover events; dollars per improvement.
    artifact store (the vault's Factory Ledger), cheaper models as workers under stronger judges.
 5. Port the winning arrangement into Refactory v2 as an outer-loop method
    (`Package.strategies`), so it can search over harnesses as well as solutions.
+
+## 6. Revisions after the first night (2026-12-25; evidence in `RESULTS.md`)
+
+What the first runs changed, in order of confidence:
+
+1. **Benchmarks must have headroom and a non-saturating verifier.** Heilbronn n=13 and circle
+   packing n=26 are solved by the first sample, so they only rank arms by startup cost; Java build
+   with visible examples is solved by one build task's own inner loop. C2 is the only problem so
+   far where search structure matters. Next problems need demonstrated headroom over `single`
+   before they are used to compare arms (e.g. larger-n packing variants, Erdős minimum overlap,
+   uncertainty inequality, kissing configurations, or a software task whose hidden tests are
+   meaningfully different from the visible ones).
+2. **Do not ship artifacts between islands by default; ship lessons.** In the C2 ablation, the
+   swarm with elite migration homogenized (two of three islands converged to one lineage), and
+   both lessons-only migration and fully isolated islands did better. Default
+   `migrate_elite=False`; keep artifact migration as an option to test at larger K, sparser
+   rings, or only into stalled islands.
+3. **Lineage-local iteration is where the gains are.** Every strong C2 result (single, nomig,
+   islands) came from refine/crossover chains inside one island; best-of-N (no iteration) and
+   flat (one shared pool) were consistently lowest. The scheduler should protect lineage depth:
+   windowed mode bandit (branch `next`), crossover between an island's *own* lineages, and
+   fewer, longer-lived islands rather than many slots on one pool.
+4. **Parallelism buys wall clock, not quality per dollar** (single was the most dollar-efficient
+   arm on C2 at 3× the wall time). The swarm's pitch should be "single-agent quality per dollar,
+   in a fraction of the time, with diversity insurance", and it must be measured that way.
+5. **Make the verifier a swarm task (adversary / QA).** Where the local grader saturates, add a
+   task type that writes new test cases aimed at breaking the current elites, with ground truth
+   known by construction (for Java: the adversary supplies the tree plus a reference build
+   command; the item is accepted if the reference reproduces the claimed output and the current
+   best fails it). Accepted items extend every island's local grader at the next epoch, and
+   island elites are re-scored. This is Refactory's QA stage recast as a swarm task, and it
+   attacks the "verifier is the bottleneck" result directly.
+6. **Holdout-in-the-loop for generalization problems.** The global layer already scores island
+   bests on the hidden validation split each epoch; use those pass counts for migrant choice,
+   allocation and reset decisions, not only for the final pick. Final selection should consider
+   every candidate tied at the top local score (branch `next`).
+7. **Measurement hygiene.** Time-bounded graders are load-sensitive: compare finals only after
+   re-running them together (`scripts/reeval_interleaved.py`); report n ≥ 3 replicates; report
+   dollars-to-target and wall clock alongside best-at-budget.
