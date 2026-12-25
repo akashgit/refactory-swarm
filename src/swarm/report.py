@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,7 @@ def from_events(run_dir: Path) -> dict[str, Any]:
     cfg = next(e["config"] for e in ev if e["ev"] == "start")
     seed = next((e["score"] for e in ev if e["ev"] == "seed"), 0.0)
     traj, best, valid, lineages = [], 0.0, 0, set()
+    built: list[tuple[float, str]] = []
     by_kind: dict[str, float] = {}
     spent = 0.0
     for e in ev:
@@ -31,13 +33,18 @@ def from_events(run_dir: Path) -> dict[str, Any]:
                 valid += 1
                 best = max(best, e["score"])
                 lineages.add(e["lineage"])
+                if e.get("origin") == "build":
+                    built.append((e["score"], e["lineage"]))
             traj.append([e["spent"], best, e["candidates"]])
+    counts = Counter(lin for _, lin in sorted(built, reverse=True)[:10])
+    total = sum(counts.values())
+    eff = (1.0 / sum((n / total) ** 2 for n in counts.values())) if total else 0.0
     return {
         "run": str(run_dir), "problem": cfg["problem"], "arm": cfg["arm"] + "*", "seed_score": seed,
         "final": None, "best_local": best,
         "budget": {"usd_cap": cfg["budget_usd"], "spent": spent,
                    "candidates": traj[-1][2] if traj else 0, "by_kind": by_kind},
-        "candidates_valid": valid, "effective_lineages_top10": 0.0, "lineages_total": len(lineages),
+        "candidates_valid": valid, "effective_lineages_top10": round(eff, 3), "lineages_total": len(lineages),
         "epochs": sum(1 for e in ev if e["ev"] == "epoch"), "errors":
             sum(1 for e in ev if e["ev"] == "task_error"), "wall_s": ev[-1]["t"], "islands": [],
         "trajectory": traj, "target": cfg.get("target"), "target_hit":
