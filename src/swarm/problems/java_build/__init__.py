@@ -55,7 +55,7 @@ How the grader runs it, for each tree:
 Score = fraction of trees whose output is correct. The visible example trees (with their expected
 output) are in ./examples/ in your scratch directory; `sh run_example.sh <name> <build.sh>` runs one
 exactly as the grader does. The hidden trees differ from the examples, so think about the general
-class of Java projects, not just these six.
+class of Java projects, not just the examples.
 """
 
 SEED = """\
@@ -115,7 +115,7 @@ class JavaBuildProblem:
     scratch_env = {"PATH": PATH, "JAVA_HOME": str(Path(JDK_BIN).parent)}
     _sem: asyncio.Semaphore | None = None
 
-    def __init__(self, hard: bool = False) -> None:
+    def __init__(self, hard: bool = False, mixed: bool = False) -> None:
         self.train = _load(ITEMS / "train")
         holdout = _load(ITEMS / "holdout")
         self.val = holdout[0::2]
@@ -127,6 +127,15 @@ class JavaBuildProblem:
             self.name = "java_build_hard"
             self.val = self.val + extra[0::2]
             self.test_items = self.test_items + extra[1::2]
+        if mixed:
+            # java_build_mixed: half of the hard trees join train, so the local grader does not
+            # saturate after one candidate; validation and test split the remaining hard trees.
+            extra = _load(ITEMS / "hard")
+            self.name = "java_build_mixed"
+            self.train = self.train + extra[0::2]
+            rest = extra[1::2]
+            self.val = self.val + rest[0::2]
+            self.test_items = self.test_items + rest[1::2]
 
     def _semaphore(self) -> asyncio.Semaphore:
         if JavaBuildProblem._sem is None:

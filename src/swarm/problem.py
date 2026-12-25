@@ -45,8 +45,8 @@ def get_problem(name: str) -> Problem:
 
     if name in math_tasks.PROBLEMS:
         return math_tasks.PROBLEMS[name]()
-    if name in ("java_build", "java_build_hard"):
+    if name in ("java_build", "java_build_hard", "java_build_mixed"):
         from .problems.java_build import JavaBuildProblem
 
-        return JavaBuildProblem(hard=name == "java_build_hard")
+        return JavaBuildProblem(hard=name == "java_build_hard", mixed=name == "java_build_mixed")
     raise KeyError(f"unknown problem {name!r}")
