@@ -71,7 +71,44 @@ candidate lands; at $2.5 the swarm's three islands had each produced only one or
 
 ## e3: Java build, hard holdout ($20 per arm)
 
-*(running)*
+Agents write one `build.sh` that must build and run arbitrary Java project trees (no Maven/Gradle
+on the box; javac/java only). Local grader: 6 train trees with detailed feedback. Hidden: 12
+validation + 12 test trees (6 original holdout + 6 new hard trees each: annotation processors,
+Kotlin-DSL source sets, Maven profiles, exec:exec JVM args, resource filtering, multi-module JPMS,
+stale `target/`, pom-vs-gradle conflicts...).
+
+| arm | spent | candidates | train | val (selected) | test (selected) |
+|---|---|---|---|---|---|
+| swarm | 19.18 | 16 | 1.0 | 0.667 | 0.833 |
+| flat | 20.82 | 17 | 1.0 | 0.750 | 0.500 |
+| bon | 19.42 | 22 | 1.0 | 0.833 | 0.833 |
+| single | (running) | | 1.0 | | |
+
+**This experiment is uninformative about the arms, for an instructive reason: the local grader
+saturates.** Every arm scores 1.0 on train from roughly its first candidate, so from then on the
+search has no gradient. The in-run final selection (top 5 by local score → best validation) then
+reduces to "the first 5 perfect candidates", and 12-tree validation barely predicts 12-tree test
+(flat: 0.75 → 0.50).
+
+Scoring *every* distinct train-perfect candidate on all 24 hidden trees
+(`runs/e3-java_build_hard.holdout_all.txt`):
+
+| arm | train-perfect candidates | hidden-24 mean | hidden-24 max |
+|---|---|---|---|
+| swarm | 16 | 0.703 | 0.833 |
+| flat | 17 | 0.716 | 0.833 |
+| bon | 22 | 0.695 | 0.833 |
+
+No arm generalizes better. `jvm_args` and `resource_filtering` fail for **all 55 candidates in
+all arms**, and `maven_profiles` for most: failure classes that no train tree exposes are not
+found by any amount of search structure. This is the "verifier is the bottleneck" result from
+the literature, reproduced on our own problem. Two consequences for the design:
+
+1. For generalization problems, the global layer's hidden grader should feed selection *during*
+   the run (coarse pass counts as island fitness / migrant choice), not only the final pick —
+   the weak-verifier phase in PROPOSAL §5.
+2. The local grader must not saturate. e7 (`java_build_mixed`) moves 6 hard trees into train
+   (12 train, 9 val, 9 test) so the search has something to climb.
 
 ## e2: Heilbronn triangles ($10 per arm, stop at 0.9999)
 
@@ -82,6 +119,10 @@ candidate lands; at $2.5 the swarm's three islands had each produced only one or
 *(queued)*
 
 ## e5/e6: C2 ablation and replicate ($25 per arm)
+
+*(queued)*
+
+## e7: Java build with non-saturating train ($20 per arm)
 
 *(queued)*
 
