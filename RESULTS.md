@@ -149,7 +149,27 @@ build of a single agent solves it. The ordering is simply the order of fixed sta
 
 ## e5/e6: C2 ablation and replicate ($25 per arm)
 
-*(queued)*
+e5 ran three configurations side by side on a fresh replicate (recorded scores; the interleaved
+re-evaluation of all C2 finals at the end of the night supersedes these):
+
+| config | spent | @$6.25 | @$12.5 | @$25 | eff. lineages | how the best was made |
+|---|---|---|---|---|---|---|
+| swarm (e1, for reference) | 24.66 | 0.9779 | 0.9779 | 0.9834 | 2.4 | crossover with a migrant |
+| swarm (e5 replicate) | 24.99 | 0.9765 | 0.9777 | 0.9796 | 2.6 | crossover with a migrant |
+| islands (isolated, no global layer) | 24.85 | 0.9800 | 0.9857 | 0.9865 | 1.7 | refine of an own "new" build |
+| swarm-nomig (lessons migrate, artifacts don't) | 26.26 | **0.9837** | **0.9878** | **0.9891** | 1.0 | 4-step chain of own-island crossovers |
+
+**This contradicts the e1 reading.** In e1 the swarm's late records all came from migrant
+crossovers, which looked like evidence that elite migration works. The ablation is the right
+counterfactual, and in it both *removing the migrant artifact* and *removing the whole global
+layer* did better than the full swarm. The e5 swarm shows the likely mechanism — homogenization:
+after two migrations islands 0 and 1 hold the same lineage (both at 0.9796 at epoch 3), so two of
+three islands are searching the same basin. Without artifacts, island 2 instead ran its own
+crossover chain (0.9837 → 0.9873 → 0.9878 → 0.9889 → 0.9891) mixing its own lineages.
+
+This is consistent with the literature's warning (Cao et al.: too much visibility collapses
+diversity) — one elite per epoch over a 3-island ring is apparently already "too much" at this
+scale. One replicate each, on a noisy grader: e8 adds a third replicate of all five configurations.
 
 ## e7: Java build with non-saturating train ($20 per arm)
 
