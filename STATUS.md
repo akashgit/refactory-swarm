@@ -1,7 +1,35 @@
-# Status / how to resume (as of 2026-12-25 morning)
+# Status / how to resume (updated 2026-12-25, 14:55 local)
 
-**State:** night 1 is complete. Nothing is running. Everything is committed on `main` (local
-only, never pushed).
+## Iteration 2 (running on remote CPU cluster, started 14:52)
+
+Akash chose option 3 now with option 2 in parallel, with a ~$500 cap for the round. Everything CPU-heavy
+runs on remote CPU cluster (not the Mac, for heat): CPU workspace `swarm` (node cluster-node), code in
+`~/rs-next` = branch `next` (synced by git bundle; `ssh cpu-server`).
+
+- **C2 batch** (`scripts/iter2_c2.sh`, $225): branch `next` × {swarm `--no-migrant`, islands,
+  single} × seeds 0–2 at $25, each run on its own `taskset` CPU block (2 CPUs per slot + 2). Then
+  `compare` and an interleaved re-evaluation of these 9 finals *together with night 1's 14 C2 finals*
+  (copied to `runs/night1/`), all on the workspace. Done when `runs/i2-c2.done` exists.
+- **Headroom screen** (`scripts/iter2_screen.sh`, $60): new problems `c1`, `c3`, `erdos` (first and
+  third autocorrelation inequalities, Erdős minimum overlap; minimisation, score = reference/value,
+  references are AlphaEvolve's bounds). Single at $10 starts at once; bon at $10 starts after the C2
+  6-slot runs finish. Done when `runs/i2-screen.done` exists.
+- **Aborted first launch** ($15.89, `runs/aborted/i2-c2-blas/`): each controller's unpinned OpenBLAS
+  spun ~27 cores (it scores candidates in-process), so 9 runs used all 140 cores and starved the
+  time-bounded programs. Fixed in `swarm/__init__.py` (threads pinned to 1). The same thing very
+  likely inflated the Mac's load on night 1.
+- **Caveat:** remote CPU cluster cores are ~2.4× slower per thread than the Mac (numpy microbenchmark), so
+  time-bounded C2 programs do less work per evaluation. Compare only within the workspace's
+  re-evaluation, never against night-1 absolute numbers.
+- **Credential:** Akash's ADC is in RAM only on the workspace (`$GOOGLE_APPLICATION_CREDENTIALS`,
+  mode 600). A backstop deletes it at ~10:40 local on 12-26; delete it yourself when the round
+  ends: `ssh cpu-server rm -rf (RAM-only credential directory)`. Then `cluster-cli stop swarm`.
+- Spend committed: ≈ $301 of ~$500. The rest is for a follow-up comparison on a problem that passes
+  the screen.
+
+## Night 1
+
+**State:** night 1 is complete. Everything is committed on `main` (local only, never pushed).
 
 ## Where things are
 
