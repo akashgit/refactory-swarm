@@ -439,15 +439,19 @@ class Run:
         final = max(valid, key=lambda c: (c.score, -c.seq), default=None)
         final_val = final_test = None
         if self.problem.has_holdout and valid:
-            # Same rule for every arm: top-5 distinct artifacts by local score, pick by validation.
+            # Same rule for every arm: every distinct artifact tied at the top local score (up to
+            # 20, so a saturated local grader does not reduce this to "the first five perfect
+            # candidates"), topped up to 5 by local score; pick by validation.
             seen: set[str] = set()
             top: list[Candidate] = []
+            best_local = max(c.score for c in valid)
             for c in sorted(valid, key=lambda c: (-c.score, c.seq)):
-                if c.sha not in seen:
-                    seen.add(c.sha)
-                    top.append(c)
-                if len(top) >= 5:
+                if c.sha in seen:
+                    continue
+                if len(top) >= 5 and (c.score < best_local - 1e-9 or len(top) >= 20):
                     break
+                seen.add(c.sha)
+                top.append(c)
             for c in top:
                 if c.val_score is None:
                     r = await self.problem.validate(c.artifact)

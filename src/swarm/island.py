@@ -9,7 +9,7 @@ improvement, so effort shifts to whatever has been working on this island.
 from __future__ import annotations
 
 import random
-from collections import Counter
+from collections import Counter, deque
 from dataclasses import dataclass, field
 
 from .board import Board, Candidate
@@ -25,12 +25,32 @@ class IslandConfig:
     epsilon: float = 0.25
     strategy_builds: int = 2  # builds per strategy before it is marked tried
     show_notes: bool = True
+    # Bandit memory: only the last `mode_window` outcomes per mode count. Early "new" builds raise
+    # the island best almost for free, and a cumulative mean then locks the island into "new"
+    # (e1: 57/92 swarm builds were "new" though crossover was cheapest per improvement).
+    mode_window: int = 6
+    # Each arriving migrant gets one guaranteed crossover; otherwise migration only pays off when
+    # epsilon happens to pick crossover (e1: migrant crossovers produced every late record).
+    migrant_first: bool = True
 
 
 @dataclass
 class ModeStat:
-    n: int = 0
-    reward: float = 0.0
+    window: int = 6
+    history: deque = field(default_factory=deque)
+
+    @property
+    def n(self) -> int:
+        return len(self.history)
+
+    @property
+    def reward(self) -> float:
+        return float(sum(self.history))
+
+    def add(self, r: float) -> None:
+        self.history.append(r)
+        while len(self.history) > self.window:
+            self.history.popleft()
 
     def mean(self) -> float:
         return (self.reward + 1.0) / (self.n + 2.0)
@@ -50,7 +70,8 @@ class Island:
         self.inflight: dict[str, TaskSpec] = {}
         self.builds = 0
         self.reviews = 0
-        self.mode_stats: dict[str, ModeStat] = {m: ModeStat() for m in ("new", "refine", "crossover")}
+        self.mode_stats = self._fresh_stats()
+        self.migrants_tried: set[str] = set()
         self.epoch_start_best = self.board.best_score()
         self.epochs_stalled = 0
         self.resets = 0
@@ -93,6 +114,13 @@ class Island:
         partners = non_seed + b.migrants()
         if len(non_seed) >= 1 and len({c.lineage for c in partners}) >= 2:
             available.append("crossover")
+        if self.cfg.migrant_first and non_seed:
+            fresh = [m for m in b.migrants() if m.id not in self.migrants_tried
+                     and m.lineage != non_seed[0].lineage]
+            if fresh:
+                mig = max(fresh, key=lambda c: c.score)
+                self.migrants_tried.add(mig.id)
+                return TaskSpec("build", self.index, mode="crossover", parents=[non_seed[0], mig])
         if not available:
             # Nothing built yet and no strategy: refine the seed.
             return TaskSpec("build", self.index, mode="refine", parents=[elites[0]] if elites else [])
@@ -131,9 +159,7 @@ class Island:
         else:
             reward = 0.0
         if task.mode in self.mode_stats:
-            st = self.mode_stats[task.mode]
-            st.n += 1
-            st.reward += reward
+            self.mode_stats[task.mode].add(reward)
         return reward
 
     def reset(self, framing: str, seed: Candidate | None) -> None:
@@ -144,10 +170,14 @@ class Island:
             self.board.candidates.append(seed)
         self.builds = 0
         self.reviews = 0
-        self.mode_stats = {m: ModeStat() for m in ("new", "refine", "crossover")}
+        self.mode_stats = self._fresh_stats()
+        self.migrants_tried = set()
         self.epoch_start_best = self.board.best_score()
         self.epochs_stalled = 0
         self.resets += 1
+
+    def _fresh_stats(self) -> dict[str, ModeStat]:
+        return {m: ModeStat(self.cfg.mode_window) for m in ("new", "refine", "crossover")}
 
     def snapshot(self) -> dict:
         return {
