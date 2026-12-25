@@ -28,7 +28,12 @@ Best recorded score at matched spend (`runs/e1-c2.final-parallel.compare.txt`):
 | swarm | 24.66 | 92 | 0.9548 | 0.9779 | 0.9779 | **0.9834** | 2.4 |
 | flat | 24.69 | 98 | 0.9709 | 0.9770 | 0.9770 | 0.9817 | 1.0 |
 | bon | 24.64 | 117 | 0.9705 | 0.9705 | 0.9731 | 0.9806 | 6.3 |
-| single | (running; wall-clock slow) | | 0.9747 | | | | |
+| single | 24.11 | 63 | 0.9747 | 0.9785 | 0.9794 | **0.9864** (at $15.15) | 1.0 |
+
+**The single agent is the most dollar-efficient arm on C2.** Running the same task loop one task
+at a time, it beat every parallel arm at $12.5 and finished highest (0.9864, reached at $15.15),
+via a refine/crossover/refine chain in one lineage. Its cost is wall clock: 4.85 h versus ~1.5 h
+for the 6-slot arms. So on this problem parallelism buys *time*, not *quality per dollar*.
 
 **The grader is noisy.** Candidate programs are time-bounded optimizers, so their score depends on
 machine load and RNG. Re-running each final artifact 4× under the same (quieter) conditions
