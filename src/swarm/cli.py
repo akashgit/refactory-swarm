@@ -39,6 +39,7 @@ def main() -> None:
     r.add_argument("--seed", type=int, default=0)
     r.add_argument("--name", default="")
     r.add_argument("--out", default="runs")
+    r.add_argument("--target", type=float, default=None, help="stop once best score >= target")
     r.add_argument("--mock", action="store_true")
     rp = sub.add_parser("report", help="describe finished runs")
     rp.add_argument("runs", nargs="+")
@@ -51,7 +52,7 @@ def main() -> None:
             islands=a.islands, slots_per_island=a.slots, seed=a.seed, name=a.name, out_root=a.out,
             model=a.model, models=_kv(a.route), efforts=_kv(a.effort), concurrency=a.concurrency,
             max_evals=a.max_evals, max_scratch=a.max_scratch, epoch_builds_per_island=a.epoch,
-            reset_after=a.reset_after, mock=a.mock,
+            reset_after=a.reset_after, target=a.target, mock=a.mock,
         )
         summary = asyncio.run(run(cfg))
         print(report.describe(summary))

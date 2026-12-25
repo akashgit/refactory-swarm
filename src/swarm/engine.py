@@ -67,6 +67,7 @@ class RunConfig:
     max_turns: int = 14
     epoch_builds_per_island: int = 4
     reset_after: int = 3
+    target: float | None = None  # stop starting new tasks once the best score reaches this
     mock: bool = False
 
     def shape(self) -> tuple[int, int, bool, IslandConfig]:
@@ -120,6 +121,8 @@ class Run:
         self.global_best: Candidate | None = None
         self.state_of_search = ""
         self.errors = 0
+        self.target_hit: dict[str, Any] | None = None
+        self._stopping = False
         self.t0 = time.time()
 
     # ── accounting ───────────────────────────────────────────────────────────
@@ -151,6 +154,13 @@ class Run:
             self.trajectory.append((round(self.budget.spent, 4),
                                     self.global_best.score if self.global_best else 0.0,
                                     self.budget.candidates))
+            if (self.cfg.target is not None and self.global_best is not None
+                    and self.global_best.score >= self.cfg.target and self.target_hit is None):
+                self.target_hit = {"spent": round(self.budget.spent, 4),
+                                   "candidates": self.budget.candidates,
+                                   "wall_s": round(time.time() - self.t0, 1)}
+                self._stopping = True
+                self.store.event("target_hit", **self.target_hit)
         self.store.event("candidate", id=cand.id, island=island, score=cand.score, valid=cand.valid,
                          lineage=lineage, parents=parents, origin=origin, strategy=strategy,
                          sha=cand.sha, task=task.id if task else None,
@@ -342,6 +352,8 @@ class Run:
 
     async def _worker(self, wid: int) -> None:
         while True:
+            if self._stopping:
+                return
             island = self._pick_island()
             if island is None:
                 await asyncio.sleep(0.2)
@@ -390,7 +402,6 @@ class Run:
 
     async def run(self) -> dict[str, Any]:
         cfg = self.cfg
-        self._stopping = False
         self.store.write_json("config.json", asdict(cfg))
         self.store.event("start", config=asdict(cfg))
         seed_result = await self.problem.evaluate(self.problem.seed)
@@ -457,6 +468,8 @@ class Run:
             "candidates_valid": len(valid),
             "effective_lineages_top10": round(eff, 3),
             "lineages_total": len({c.lineage for c in valid if c.origin == "build"}),
+            "target": self.cfg.target,
+            "target_hit": self.target_hit,
             "epochs": self.epoch,
             "errors": self.errors,
             "wall_s": round(time.time() - self.t0, 1),

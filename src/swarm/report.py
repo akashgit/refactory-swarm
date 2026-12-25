@@ -33,7 +33,9 @@ def describe(s: dict[str, Any]) -> str:
         lines.append(f"final    {f.get('id')} local {f.get('score', 0):.4f}  val {f.get('val')}  test {f.get('test')}")
     lines += [
         f"lineages {s['lineages_total']} total, effective (top-10) {s['effective_lineages_top10']}",
-        f"epochs   {s['epochs']}   errors {s['errors']}",
+        f"epochs   {s['epochs']}   errors {s['errors']}"
+        + (f"   target {s['target']} hit at ${s['target_hit']['spent']:.2f}" if s.get('target_hit') else
+           (f"   target {s['target']} NOT reached" if s.get('target') else "")),
         "cost by kind  " + ", ".join(f"{k} ${v:.2f}" for k, v in sorted(s['budget']['by_kind'].items())),
     ]
     for isl in s.get("islands", []):
@@ -48,7 +50,7 @@ def compare(run_dirs: list[str]) -> str:
     rows = [load(d) for d in run_dirs]
     marks = sorted({round(m, 2) for s in rows for m in (s['budget']['usd_cap'] * x for x in (0.25, 0.5, 1.0))})
     head = f"{'problem':<15}{'arm':<8}{'spent':>8}{'cands':>7}{'best':>11}" + "".join(
-        f"{'@$' + format(m, 'g'):>10}" for m in marks) + f"{'val':>8}{'test':>8}{'effL':>6}"
+        f"{'@$' + format(m, 'g'):>10}" for m in marks) + f"{'val':>8}{'test':>8}{'effL':>6}{'$@tgt':>8}"
     out = [head, "-" * len(head)]
     for s in rows:
         f = s.get("final") or {}
@@ -57,5 +59,6 @@ def compare(run_dirs: list[str]) -> str:
         test = "" if f.get("test") is None else f"{f['test']:.3f}"
         out.append(f"{s['problem']:<15}{s['arm']:<8}{s['budget']['spent']:>8.2f}"
                    f"{s['budget']['candidates']:>7}{s['best_local']:>11.6f}{cells}{val:>8}{test:>8}"
-                   f"{s['effective_lineages_top10']:>6.2f}")
+                   f"{s['effective_lineages_top10']:>6.2f}"
+                   f"{(format(s['target_hit']['spent'], '.2f') if s.get('target_hit') else '-'):>8}")
     return "\n".join(out)
