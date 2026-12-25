@@ -40,7 +40,8 @@ def from_events(run_dir: Path) -> dict[str, Any]:
     total = sum(counts.values())
     eff = (1.0 / sum((n / total) ** 2 for n in counts.values())) if total else 0.0
     return {
-        "run": str(run_dir), "problem": cfg["problem"], "arm": cfg["arm"] + "*", "seed_score": seed,
+        "run": str(run_dir), "problem": cfg["problem"], "arm": (cfg["arm"] + ("-nomig" if cfg["arm"] == "swarm" and not cfg.get("migrate_elite", True)
+                                      else "")) + "*", "seed_score": seed,
         "final": None, "best_local": best,
         "budget": {"usd_cap": cfg["budget_usd"], "spent": spent,
                    "candidates": traj[-1][2] if traj else 0, "by_kind": by_kind},
@@ -91,7 +92,7 @@ def compare(run_dirs: list[str], at: list[float] | None = None) -> str:
     rows = [load(d) for d in run_dirs]
     marks = sorted(at) if at else sorted(
         {round(m, 2) for s in rows for m in (s['budget']['usd_cap'] * x for x in (0.25, 0.5, 1.0))})
-    head = f"{'problem':<15}{'arm':<8}{'spent':>8}{'cands':>7}{'best':>11}" + "".join(
+    head = f"{'problem':<16}{'arm':<14}{'spent':>8}{'cands':>7}{'best':>11}" + "".join(
         f"{'@$' + format(m, 'g'):>10}" for m in marks) + f"{'val':>8}{'test':>8}{'effL':>6}{'$@tgt':>8}"
     out = [head, "-" * len(head)]
     for s in rows:
@@ -100,7 +101,7 @@ def compare(run_dirs: list[str], at: list[float] | None = None) -> str:
                          else f"{'-':>10}") for m in marks)
         val = "" if f.get("val") is None else f"{f['val']:.3f}"
         test = "" if f.get("test") is None else f"{f['test']:.3f}"
-        out.append(f"{s['problem']:<15}{s['arm']:<8}{s['budget']['spent']:>8.2f}"
+        out.append(f"{s['problem']:<16}{s['arm']:<14}{s['budget']['spent']:>8.2f}"
                    f"{s['budget']['candidates']:>7}{s['best_local']:>11.6f}{cells}{val:>8}{test:>8}"
                    f"{s['effective_lineages_top10']:>6.2f}"
                    f"{(format(s['target_hit']['spent'], '.2f') if s.get('target_hit') else '-'):>8}")

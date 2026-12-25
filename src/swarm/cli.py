@@ -23,7 +23,7 @@ def main() -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run", help="run one arm on one problem")
     r.add_argument("--problem", required=True)
-    r.add_argument("--arm", default="swarm", choices=["swarm", "flat", "single", "bon"])
+    r.add_argument("--arm", default="swarm", choices=["swarm", "flat", "single", "bon", "islands"])
     r.add_argument("--budget", type=float, default=10.0, help="dollar budget")
     r.add_argument("--candidates", type=int, default=None, help="candidate cap")
     r.add_argument("--islands", type=int, default=3)
@@ -41,6 +41,8 @@ def main() -> None:
     r.add_argument("--out", default="runs")
     r.add_argument("--target", type=float, default=None, help="stop once best score >= target")
     r.add_argument("--max-wall", type=float, default=None, help="stop starting tasks after N seconds")
+    r.add_argument("--no-migrant", action="store_true",
+                   help="swarm: migrate lessons only, not the neighbour's best artifact")
     r.add_argument("--mock", action="store_true")
     rp = sub.add_parser("report", help="describe finished runs")
     rp.add_argument("runs", nargs="+")
@@ -54,7 +56,7 @@ def main() -> None:
             islands=a.islands, slots_per_island=a.slots, seed=a.seed, name=a.name, out_root=a.out,
             model=a.model, models=_kv(a.route), efforts=_kv(a.effort), concurrency=a.concurrency,
             max_evals=a.max_evals, max_scratch=a.max_scratch, epoch_builds_per_island=a.epoch,
-            reset_after=a.reset_after, target=a.target, max_wall_s=a.max_wall, mock=a.mock,
+            reset_after=a.reset_after, target=a.target, max_wall_s=a.max_wall, migrate_elite=not a.no_migrant, mock=a.mock,
         )
         summary = asyncio.run(run(cfg))
         print(report.describe(summary))

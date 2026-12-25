@@ -69,10 +69,15 @@ class RunConfig:
     reset_after: int = 3
     target: float | None = None  # stop starting new tasks once the best score reaches this
     max_wall_s: float | None = None  # stop starting new tasks after this much wall time
+    migrate_elite: bool = True  # swarm: send the neighbour's best artifact along with its lessons
     mock: bool = False
 
+    @property
+    def label(self) -> str:
+        return self.arm + ("" if self.migrate_elite or self.arm != "swarm" else "-nomig")
+
     def shape(self) -> tuple[int, int, bool, IslandConfig]:
-        if self.arm == "swarm":
+        if self.arm in ("swarm", "islands"):  # islands: framed but isolated (no epoch layer)
             return self.islands, self.slots_per_island, True, IslandConfig()
         if self.arm == "flat":
             return 1, self.islands * self.slots_per_island, False, IslandConfig(elite_k=5)
@@ -107,7 +112,9 @@ class Run:
                                self.root / "scratch", scratch_env)
         n_islands, slots, global_on, icfg = cfg.shape()
         self.icfg = icfg
-        self.gcfg = GlobalConfig(enabled=global_on and n_islands > 1,
+        self.frame_on = global_on and n_islands > 1
+        self.gcfg = GlobalConfig(enabled=self.frame_on and cfg.arm != "islands",
+                                 migrate_elite=cfg.migrate_elite,
                                  epoch_builds_per_island=cfg.epoch_builds_per_island,
                                  reset_after=cfg.reset_after,
                                  max_slots=max(slots * 2, slots + 1))
@@ -415,7 +422,7 @@ class Run:
                                lineage="seed", origin="seed")
         self.store.event("seed", score=self._seed.score, feedback=seed_result.feedback)
         framings = [""] * self.n_islands
-        if self.gcfg.enabled:
+        if self.frame_on:
             framings = await self._frame(self.n_islands)
         self.islands = [Island(i, framings[i], self.icfg, self.slots, self.seed_candidate(i))
                         for i in range(self.n_islands)]
@@ -459,7 +466,7 @@ class Run:
         summary = {
             "run": str(self.root),
             "problem": self.cfg.problem,
-            "arm": self.cfg.arm,
+            "arm": self.cfg.label,
             "seed_score": self._seed.score,
             "final": None if final is None else {
                 "id": final.id, "island": final.island, "score": final.score,
