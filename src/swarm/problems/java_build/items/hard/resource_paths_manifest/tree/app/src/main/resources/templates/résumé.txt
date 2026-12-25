@@ -1,0 +1,2 @@
+Résumé de conversion
+  {eur} EUR = {out} {cur}

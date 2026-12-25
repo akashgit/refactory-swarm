@@ -1,0 +1,8 @@
+generator: Release Notes Generator v2.7.1 [stable] (relnotes-cli)
+----
+Release notes for Apollo 0.9-beta
+Owner: Dana Scully
+Highlights:
+  * faster sync
+  * dark mode
+  * fewer crashes

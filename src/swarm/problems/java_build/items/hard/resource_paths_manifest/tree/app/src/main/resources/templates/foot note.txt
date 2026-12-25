@@ -1,0 +1,1 @@
+-- rates: reference data/euro rates.csv

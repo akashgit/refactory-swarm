@@ -115,11 +115,18 @@ class JavaBuildProblem:
     scratch_env = {"PATH": PATH, "JAVA_HOME": str(Path(JDK_BIN).parent)}
     _sem: asyncio.Semaphore | None = None
 
-    def __init__(self) -> None:
+    def __init__(self, hard: bool = False) -> None:
         self.train = _load(ITEMS / "train")
         holdout = _load(ITEMS / "holdout")
         self.val = holdout[0::2]
         self.test_items = holdout[1::2]
+        if hard:
+            # java_build_hard: validation and test each get half of the original holdout plus half
+            # of the harder trees (filtering, annotation processors, Kotlin DSL, JPMS multi-module...).
+            extra = _load(ITEMS / "hard")
+            self.name = "java_build_hard"
+            self.val = self.val + extra[0::2]
+            self.test_items = self.test_items + extra[1::2]
 
     def _semaphore(self) -> asyncio.Semaphore:
         if JavaBuildProblem._sem is None:

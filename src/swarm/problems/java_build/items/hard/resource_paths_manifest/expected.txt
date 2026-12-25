@@ -1,0 +1,3 @@
+Résumé de conversion
+  249.99 EUR = 42298.31 JPY
+-- rates: reference data/euro rates.csv

@@ -1,0 +1,7 @@
+Sales report 0.4.0
+North            12,500.00
+South             9,805.00
+East             17,302.50
+West              6,400.00
+TOTAL            46,007.50
+legacy format: 46007 EUR

@@ -1,0 +1,8 @@
+catalog product (4 fields)
+  sku : java.lang.String = KB-101
+  title : java.lang.String = Mechanical keyboard
+  priceCents : int = 8999
+  discontinued : boolean = false
+Supplier (2 fields)
+  name : java.lang.String = Keys & Co
+  country : java.lang.String = NL

@@ -1,0 +1,6 @@
+*** Fleet report 3.1.0 ***
+depot: North Yard
+KX-101 (van): service due in 600 km
+TR-007 (truck): refuel (18%)
+CA-552 (car): service due in 900 km
+CA-553 (car): ok

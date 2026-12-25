@@ -1,0 +1,5 @@
+app module: com.acme.app
+api module: com.acme.api
+api exports internal package: false
+box: [ greetings from a modular app ]
+shout: GREETINGS FROM A MODULAR APP!!

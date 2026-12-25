@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Verify the java_build benchmark items against their reference builds.
 
-For every item under items/{train,holdout}/<name>/ this script copies tree/ to
+For every item under items/{train,holdout,hard}/<name>/ this script copies tree/ to
 a fresh temporary directory, runs the item's reference.sh there (JDK prepended
 to PATH, args from item.json as positional parameters, item.json stdin piped
 in) and checks that stdout equals expected.txt byte for byte.
 
 It also checks item structure and tree hygiene (no compiled classes or build
-output directories left in tree/).
+output directories left in tree/, except where an item ships them on purpose;
+see INTENTIONAL_BUILD_OUTPUT).
 
 Usage (stdlib only):
     python3 -I verify_items.py                 # verify all items once
@@ -34,10 +35,14 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ITEMS_DIR = HERE / "items"
-SPLITS = ("train", "holdout")
+SPLITS = ("train", "holdout", "hard")
 REQUIRED_ENTRIES = {"tree", "item.json", "expected.txt", "reference.sh"}
 DEFAULT_JDK_BIN = "/opt/homebrew/opt/openjdk/bin"
 BUILD_OUTPUT_DIRS = {"out", "target", "build", "bin", ".gradle"}
+# (split, item) -> top-level tree dirs whose build output is part of the item.
+# hard/stale_target deliberately ships a stale Maven target/ (old classes, old
+# jar, stale generated sources) as a trap.
+INTENTIONAL_BUILD_OUTPUT = {("hard", "stale_target"): {"target"}}
 TIMEOUT_SECONDS = 120
 
 
@@ -102,8 +107,11 @@ def check_structure(item: Item, result: Result, write_expected: bool) -> None:
         result.fail(f"item dir entries wrong (extra={extra}, missing={missing})")
     if not item.tree.is_dir():
         return
+    allowed = INTENTIONAL_BUILD_OUTPUT.get((item.split, item.name), set())
     for p in item.tree.rglob("*"):
         rel = p.relative_to(item.tree)
+        if rel.parts[0] in allowed:
+            continue
         if p.is_dir() and p.name in BUILD_OUTPUT_DIRS:
             result.fail(f"build output dir in tree: {rel}")
         elif p.is_file() and p.suffix == ".class":

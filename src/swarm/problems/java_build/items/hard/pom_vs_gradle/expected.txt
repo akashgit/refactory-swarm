@@ -1,0 +1,4 @@
+quote-engine 2.0 (rate table 2024-Q3)
+R. Alvarez   age 22 basic         567.00
+M. Chen      age 41 plus          615.00
+J. Okafor    age 67 premium      1012.00

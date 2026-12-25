@@ -89,7 +89,8 @@ def compare(run_dirs: list[str], at: list[float] | None = None) -> str:
     out = [head, "-" * len(head)]
     for s in rows:
         f = s.get("final") or {}
-        cells = "".join(f"{best_at(s['trajectory'], m):>10.5f}" for m in marks)
+        cells = "".join((f"{best_at(s['trajectory'], m):>10.5f}" if s['budget']['spent'] >= m * 0.98
+                         else f"{'-':>10}") for m in marks)
         val = "" if f.get("val") is None else f"{f['val']:.3f}"
         test = "" if f.get("test") is None else f"{f['test']:.3f}"
         out.append(f"{s['problem']:<15}{s['arm']:<8}{s['budget']['spent']:>8.2f}"

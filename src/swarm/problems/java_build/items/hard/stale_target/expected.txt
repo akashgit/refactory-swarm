@@ -1,0 +1,2 @@
+greeter 1.0.0 (build: current sources)
+Hello, Ada & Grace!

@@ -1,0 +1,33 @@
+plugins {
+    id 'conventions.java-app'   // from buildSrc/
+    id 'me.champeau.jmh' version '0.7.2'
+}
+
+version = '2.3.0'
+
+sourceSets {
+    integrationTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    integrationTestImplementation.extendsFrom testImplementation
+}
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    jmh 'org.openjdk.jmh:jmh-core:1.37'
+}
+
+tasks.register('integrationTest', Test) {
+    testClassesDirs = sourceSets.integrationTest.output.classesDirs
+    classpath = sourceSets.integrationTest.runtimeClasspath
+    useJUnitPlatform()
+}
+
+application {
+    mainClass = 'net.tasks.Scheduler'
+}

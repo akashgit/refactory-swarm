@@ -1,0 +1,16 @@
+plugins {
+    id 'java-gradle-plugin'
+}
+
+repositories {
+    gradlePluginPortal()
+}
+
+gradlePlugin {
+    plugins {
+        javaApp {
+            id = 'conventions.java-app'
+            implementationClass = 'conventions.JavaAppConventionPlugin'
+        }
+    }
+}
