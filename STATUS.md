@@ -14,6 +14,13 @@ runs on remote CPU cluster (not the Mac, for heat): CPU workspace `swarm` (node 
   third autocorrelation inequalities, Erdős minimum overlap; minimisation, score = reference/value,
   references are AlphaEvolve's bounds). Single at $10 starts at once; bon at $10 starts after the C2
   6-slot runs finish. Done when `runs/i2-screen.done` exists.
+- **Screen result (16:00):** c1, c3, erdos fail: the first build already scores 0.999 (≈$0.50) and
+  bon ≥ single, i.e. memorised or easy. bon screens stopped early.
+- **Unseen problem (Akash: "something recent Opus has not seen"; source: OpenAI's Oct 2026
+  release, github.com/openai/math):** family 076 proves binary merit factors are unbounded
+  (existential, no algorithm). New problems `merit307`, `merit4099` (score = F / 6.3421, the
+  Jedwab–Katz–Schmidt asymptotic for explicit constructions). Screen `scripts/iter2_screen_merit.sh`
+  ($40, single + bon at $10 each); done when `runs/i2-merit.done` exists.
 - **Aborted first launch** ($15.89, `runs/aborted/i2-c2-blas/`): each controller's unpinned OpenBLAS
   spun ~27 cores (it scores candidates in-process), so 9 runs used all 140 cores and starved the
   time-bounded programs. Fixed in `swarm/__init__.py` (threads pinned to 1). The same thing very
@@ -24,7 +31,7 @@ runs on remote CPU cluster (not the Mac, for heat): CPU workspace `swarm` (node 
 - **Credential:** Akash's ADC is in RAM only on the workspace (`$GOOGLE_APPLICATION_CREDENTIALS`,
   mode 600). A backstop deletes it at ~10:40 local on 12-26; delete it yourself when the round
   ends: `ssh cpu-server rm -rf (RAM-only credential directory)`. Then `cluster-cli stop swarm`.
-- Spend committed: ≈ $301 of ~$500. The rest is for a follow-up comparison on a problem that passes
+- Spend committed: ≈ $321 of ~$500 (C2 $225, aborted $16, first screens ~$40, merit screen $40). The rest is for a follow-up comparison on a problem that passes
   the screen.
 
 ## Night 1
