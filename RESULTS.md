@@ -136,7 +136,16 @@ was in earlier refactory experiments).
 
 ## e4: Circle packing, n=26 ($10 per arm, stop at 0.9999)
 
-*(queued)*
+| arm | spent | candidates | $ to reach 0.9999 |
+|---|---|---|---|
+| single | 0.27 | 1 | **0.24** (first candidate) |
+| bon | 1.32 | 6 | 0.49 |
+| flat | 1.98 | 7 | 0.87 |
+| swarm | 3.10 | 9 | 1.84 |
+
+All arms land exactly on the best known sum of radii, 2.6359830849 (none beats it). As in the
+earlier refactory discovery experiments, this problem is at ceiling for current models: the first
+build of a single agent solves it. The ordering is simply the order of fixed startup cost.
 
 ## e5/e6: C2 ablation and replicate ($25 per arm)
 
