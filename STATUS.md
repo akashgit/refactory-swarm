@@ -2,7 +2,7 @@
 
 ## Iteration 2 (running on remote CPU cluster, started 14:52)
 
-Akash chose option 3 now with option 2 in parallel, with a ~$500 cap for the round. Everything CPU-heavy
+Akash chose option 3 now with option 2 in parallel, with a ~$500 cap for the round, raised to ~$700 at 16:20. Everything CPU-heavy
 runs on remote CPU cluster (not the Mac, for heat): CPU workspace `swarm` (node cluster-node), code in
 `~/rs-next` = branch `next` (synced by git bundle; `ssh cpu-server`).
 
@@ -31,7 +31,7 @@ runs on remote CPU cluster (not the Mac, for heat): CPU workspace `swarm` (node 
 - **Credential:** Akash's ADC is in RAM only on the workspace (`$GOOGLE_APPLICATION_CREDENTIALS`,
   mode 600). A backstop deletes it at ~10:40 local on 12-26; delete it yourself when the round
   ends: `ssh cpu-server rm -rf (RAM-only credential directory)`. Then `cluster-cli stop swarm`.
-- Spend committed: ≈ $321 of ~$500 (C2 $225, aborted $16, first screens ~$40, merit screen $40). The rest is for a follow-up comparison on a problem that passes
+- Spend committed: ≈ $321 of ~$700 (C2 $225, aborted $16, first screens ~$40, merit screen $40). The rest is for a follow-up comparison on a problem that passes
   the screen.
 
 ## Night 1
