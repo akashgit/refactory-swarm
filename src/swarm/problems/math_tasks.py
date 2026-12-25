@@ -409,6 +409,61 @@ def score_erdos(data: dict[str, Any]) -> EvalResult:
                       {"objective": c, "length": n})
 
 
+# ── Binary merit factor (iteration 2: a frontier the model has not seen) ──────
+# OpenAI's math release (github.com/openai/math, family 076, October 2026, after Opus 5.5's
+# training cutoff) proves that the best merit factor at length N tends to infinity, disproving
+# Turyn's/Golay's bounded-merit-factor belief. The proof is existential ("no effective convergence
+# rate or signing algorithm"), so there is nothing to copy; what the model knows is the old
+# picture: Legendre-type constructions plateau near 6.3421 (Jedwab–Katz–Schmidt 2013) and
+# stochastic search does better at moderate N. Fixed prime lengths keep the classic constructions
+# equally available to every arm. Score = F / 6.3421 (can exceed 1, especially at moderate N).
+
+MF_REF = 6.3421
+
+
+def _merit_brief(n: int) -> str:
+    return (
+        f"Binary merit factor at length N = {n}. Find a sequence a_0..a_{{N-1}} with every a_i in "
+        "{-1, +1} maximising the merit factor F = N^2 / (2 E), where E = sum over k = 1..N-1 of "
+        "C_k^2 and C_k = sum over i of a_i a_{i+k} is the aperiodic autocorrelation. The "
+        f"construction is {{\"values\": [a_0, ..., a_{{N-1}}], \"length\": {n}}} with integer entries "
+        "-1 or 1 only. The grader computes the C_k exactly in integers. "
+        f"Score = F / {MF_REF}, where {MF_REF} is the best asymptotic merit factor of known explicit "
+        "constructions; searched sequences can exceed it, so a score above 1 is not a record here "
+        "(a uniformly random sequence has F near 1)."
+    )
+
+
+def _score_merit(n: int) -> Callable[[dict[str, Any]], EvalResult]:
+    def score(data: dict[str, Any]) -> EvalResult:
+        values = data.get("values")
+        if data.get("length") != n or not isinstance(values, list) or len(values) != n:
+            return _fail(f"need \"length\": {n} and exactly {n} values")
+        if any(isinstance(v, bool) or v not in (-1, 1) for v in values):
+            return _fail("every value must be the integer -1 or 1")
+        a = np.asarray(values, dtype=np.int64)
+        c = np.correlate(a, a, mode="full")[n:]  # C_1 .. C_{N-1}, exact in int64
+        energy = int(np.dot(c, c))
+        if energy == 0:
+            return _fail("zero autocorrelation energy")
+        f = n * n / (2.0 * energy)
+        s = f / MF_REF
+        return EvalResult(s, True, f"F = {f:.6f} (E = {energy}), score {s:.6f}",
+                          {"objective": f, "energy": energy})
+    return score
+
+
+MERIT_SEED = '''\
+import numpy as np
+
+
+def main():
+    n = {n}
+    rng = np.random.default_rng(0)
+    return {{"values": [int(x) for x in rng.choice([-1, 1], size=n)], "length": n}}
+'''
+
+
 STEP_SEED = '''\
 def main():
     n = 600
@@ -481,4 +536,7 @@ PROBLEMS: dict[str, Callable[[], MathProblem]] = {
     "c3": lambda: MathProblem("c3", C3_BRIEF, C3_BEST, STEP_SEED.format(v="1.0"), score_c3),
     "erdos": lambda: MathProblem("erdos", ERDOS_BRIEF, ERDOS_BEST, STEP_SEED.format(v="0.5"),
                                  score_erdos),
+    **{f"merit{n}": (lambda n=n: MathProblem(f"merit{n}", _merit_brief(n), MF_REF,
+                                             MERIT_SEED.format(n=n), _score_merit(n)))
+       for n in (307, 4099)},
 }
