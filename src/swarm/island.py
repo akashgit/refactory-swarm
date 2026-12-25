@@ -31,7 +31,10 @@ class IslandConfig:
     mode_window: int = 6
     # Each arriving migrant gets one guaranteed crossover; otherwise migration only pays off when
     # epsilon happens to pick crossover (e1: migrant crossovers produced every late record).
-    migrant_first: bool = True
+    # Off by default: the e5 ablation suggests elite migration homogenizes islands (lessons-only
+    # migration and isolated islands both beat the full swarm there), so pushing migrants harder
+    # needs its own test.
+    migrant_first: bool = False
 
 
 @dataclass
