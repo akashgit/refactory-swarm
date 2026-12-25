@@ -182,9 +182,29 @@ This is consistent with the literature's warning (Cao et al.: too much visibilit
 diversity) — one elite per epoch over a 3-island ring is apparently already "too much" at this
 scale. One replicate each, on a noisy grader: e8 adds a third replicate of all five configurations.
 
-## e7: Java build with non-saturating train ($20 per arm)
+## e7: Java build with "non-saturating" train ($20 per arm)
 
-*(queued)*
+`java_build_mixed`: 12 train trees (6 original + 6 hard, including the two that failed for every
+e3 candidate), 9 validation, 9 test.
+
+| arm | spent | candidates | $ to first train-perfect | val (selected) | test (selected) | hidden-18 mean over all train-perfect |
+|---|---|---|---|---|---|---|
+| swarm | 21.51 | 20 | **1.86** (first candidate) | 0.889 | 0.667 | 0.758 (11 cands) |
+| flat | 19.11 | 19 | 5.72 | 0.778 | 0.556 | 0.711 (10 cands) |
+| bon | 20.81 | 19 | 5.84 | 0.778 | 0.667 | 0.784 (9 cands) |
+
+**The train grader still saturated — the swarm's very first candidate scored 12/12.** The reason
+is structural: the examples are visible with expected outputs and the build task can run them in
+its scratch sandbox, so each build does its own inner search and only submits when the examples
+pass. The previously universal failures (`jvm_args`, `resource_filtering`) are solved as soon
+as they are visible. Hidden-set generalization is again indistinguishable across arms (0.71–0.78).
+
+Takeaway: for software tasks with visible tests, one agent's inner loop already does the search
+that the outer swarm was meant to do. The swarm can only add value on what the visible tests do
+not cover, which needs a verifier that covers it. That points to an *adversary / QA task type*
+(the Refactory QA stage, as a swarm task): agents write new project trees designed to break the
+current best build script, with expected output known by construction, and those trees join the
+local grader. That turns the verifier bottleneck into something the swarm itself works on.
 
 ## Operational notes
 
