@@ -43,6 +43,8 @@ def main() -> None:
     r.add_argument("--max-wall", type=float, default=None, help="stop starting tasks after N seconds")
     r.add_argument("--no-migrant", action="store_true",
                    help="swarm: migrate lessons only, not the neighbour's best artifact")
+    r.add_argument("--mode-window", type=int, default=6,
+                   help="build-mode bandit memory (outcomes per mode); 0 = cumulative, night-1 behaviour")
     r.add_argument("--mock", action="store_true")
     rp = sub.add_parser("report", help="describe finished runs")
     rp.add_argument("runs", nargs="+")
@@ -56,7 +58,8 @@ def main() -> None:
             islands=a.islands, slots_per_island=a.slots, seed=a.seed, name=a.name, out_root=a.out,
             model=a.model, models=_kv(a.route), efforts=_kv(a.effort), concurrency=a.concurrency,
             max_evals=a.max_evals, max_scratch=a.max_scratch, epoch_builds_per_island=a.epoch,
-            reset_after=a.reset_after, target=a.target, max_wall_s=a.max_wall, migrate_elite=not a.no_migrant, mock=a.mock,
+            reset_after=a.reset_after, target=a.target, max_wall_s=a.max_wall, migrate_elite=not a.no_migrant,
+            mode_window=a.mode_window, mock=a.mock,
         )
         summary = asyncio.run(run(cfg))
         print(report.describe(summary))

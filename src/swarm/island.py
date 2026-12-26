@@ -52,7 +52,7 @@ class ModeStat:
 
     def add(self, r: float) -> None:
         self.history.append(r)
-        while len(self.history) > self.window:
+        while self.window and len(self.history) > self.window:  # window 0 = cumulative
             self.history.popleft()
 
     def mean(self) -> float:

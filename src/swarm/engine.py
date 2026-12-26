@@ -70,19 +70,23 @@ class RunConfig:
     target: float | None = None  # stop starting new tasks once the best score reaches this
     max_wall_s: float | None = None  # stop starting new tasks after this much wall time
     migrate_elite: bool = True  # swarm: send the neighbour's best artifact along with its lessons
+    mode_window: int = 6  # build-mode bandit memory per mode; 0 = cumulative (night-1 behaviour)
     mock: bool = False
 
     @property
     def label(self) -> str:
-        return self.arm + ("" if self.migrate_elite or self.arm != "swarm" else "-nomig")
+        return (self.arm + ("" if self.migrate_elite or self.arm != "swarm" else "-nomig")
+                + ("-cum" if self.mode_window == 0 else ""))
 
     def shape(self) -> tuple[int, int, bool, IslandConfig]:
         if self.arm in ("swarm", "islands"):  # islands: framed but isolated (no epoch layer)
-            return self.islands, self.slots_per_island, True, IslandConfig()
+            return (self.islands, self.slots_per_island, True,
+                    IslandConfig(mode_window=self.mode_window))
         if self.arm == "flat":
-            return 1, self.islands * self.slots_per_island, False, IslandConfig(elite_k=5)
+            return (1, self.islands * self.slots_per_island, False,
+                    IslandConfig(elite_k=5, mode_window=self.mode_window))
         if self.arm == "single":
-            return 1, 1, False, IslandConfig()
+            return 1, 1, False, IslandConfig(mode_window=self.mode_window)
         if self.arm == "bon":
             return 1, self.islands * self.slots_per_island, False, IslandConfig(policy="bon")
         raise ValueError(f"unknown arm {self.arm}")

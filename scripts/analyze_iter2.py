@@ -1,7 +1,8 @@
 """Iteration-2 C2 analysis: group re-evaluated finals by (code, arm), test arm differences, and
 report wall clock.
 
-Run names: i2-c2-<arm>-s<seed> and i2b-c2-<arm>-s<seed> are branch `next` on remote CPU cluster;
+Run names: i2-c2-, i2b-c2- and i3-c2-<arm>-s<seed> are branch `next` on remote CPU cluster (flatcum =
+flat with the cumulative night-1 mode bandit);
 e<k>-c2-<arm> are night 1 (old code, Mac), re-evaluated on the same machine as the rest.
 Tests are exact one-sided permutation tests on run means (every relabelling enumerated).
 
@@ -17,7 +18,7 @@ from pathlib import Path
 
 
 def label(run: str) -> tuple[str, str]:
-    m = re.match(r"i2b?-c2-([a-z]+)-s\d+$", run)
+    m = re.match(r"i(?:2b?|3)-c2-([a-z]+)-s\d+$", run)
     if m:
         return "next", m.group(1)
     m = re.match(r"e\d+-c2-([a-z]+)$", run)
@@ -54,7 +55,7 @@ def main() -> None:
         groups.setdefault((code, arm), []).append((r["run"], r["mean"], wall))
 
     print(f"{'code':7} {'arm':8} {'n':>2} {'mean':>8} {'sd':>7} {'wall h':>6}  runs")
-    order = ["single", "islands", "nomig", "swarm", "flat", "bon"]
+    order = ["single", "islands", "nomig", "swarm", "flat", "flatcum", "bon"]
     for code in ("next", "night1"):
         for arm in order:
             g = groups.get((code, arm))
