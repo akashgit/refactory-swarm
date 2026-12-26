@@ -1,6 +1,23 @@
-# Status / how to resume (updated 2026-12-25, 14:55 local)
+# Status / how to resume (updated 2026-12-26, 04:40 local)
 
-## Iteration 2 (running on remote CPU cluster, started 14:52)
+**State:** iteration 2 and night 2 are **complete**. Nothing is running. The remote CPU cluster workspace
+`swarm` is **stopped**, and everything is saved; relaunch with `cluster-cli launch swarm`. Akash's ADC
+credential was **deleted** from it at 04:25 and verified gone. All runs are copied to `runs/` on
+the Mac. Write-up: `RESULTS.md`, iteration-2 section with TL;DR at the top. Design revisions:
+`PROPOSAL.md` §7. Code and scripts: branch `next` (worktree `../refactory-swarm-next`), not yet
+merged into `main`. **Recommend merging:** `next` contains the BLAS-pinning fix, which matters for
+the Mac's heat too.
+
+**Headline:** parallel lineage iteration beats a single agent at equal dollars on C2 (+0.0039,
+n=21 vs 9, p = 0.02) in about a quarter of the wall time. Flat ≈ islands ≈ lessons-only swarm, so
+the structure adds nothing measurable. The windowed bandit is neutral. Single flattens after about
+$6 while parallel arms keep climbing.
+
+**Next options (PROPOSAL §7):** returns-to-budget test (flat vs single at $50–100; flat at 12–24
+slots); find a second discriminating problem (C2 is still the only one); adversary/QA task type.
+Total spend so far: night 1 ≈ $528, iteration 2 ≈ $915 (cap $1000).
+
+## Iteration 2 (log, 2026-12-25 14:52 → 12-26 04:20)
 
 Akash chose option 3 now with option 2 in parallel, with a ~$500 cap for the round, raised to ~$700 at 16:20 and to $1000 at 22:40. Everything CPU-heavy
 runs on remote CPU cluster (not the Mac, for heat): CPU workspace `swarm` (node cluster-node), code in

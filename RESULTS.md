@@ -1,4 +1,150 @@
-# Swarm Refactory: overnight results (2026-12-24/25)
+# Swarm Refactory: results
+
+- **Iteration 2** (2026-12-25/26): this section. 33 new C2 runs and 5 screened problems,
+  ≈ $915 of model spend at list prices.
+- **Night 1** (2026-12-24/25): below. 31 runs, ≈ $528.
+
+# Iteration 2 (2026-12-25/26)
+
+All iteration-2 runs used branch `next` and ran on a remote CPU cluster CPU workspace, not the Mac. Each run
+had its own `taskset` CPU block (2 CPUs per slot plus 2 for the controller), so every program in
+every arm got the same compute. Model, efforts and the $25 budget per run are the same as night 1.
+The scripts are on `next`: `iter2_c2.sh`, `iter2_c2b.sh`, `iter3_c2.sh`, `iter2_screen*.sh`,
+`analyze_iter2.py`, `mechanism.py` and `merge_reeval.py`. Raw runs are under `runs/i2-*`,
+`runs/i2b-*` and `runs/i3-*`.
+
+**Authoritative numbers.** All 47 C2 finals (night 1's 14 and iteration 2's 33) were re-run together
+in one interleaved session. Each final was evaluated 3 times, once on each of three pinned CPU
+pairs (`runs/c2-final.reeval.json`, `runs/c2-final.analysis.txt`). Score = C2 / 0.96359.
+
+## TL;DR
+
+1. **Parallel iteration beats a single agent at equal dollars, in about a quarter of the time.**
+   The four parallel arms that iterate (flat, islands, nomig, flatcum) average 0.9869 over n=21.
+   The single agent averages 0.9830 over n=9. The difference is +0.0039 (exact permutation
+   p = 0.021), and 74% of parallel runs beat a randomly chosen single run. Wall time is 0.9–1.1 h
+   against 3.8 h. This reverses night 1, where single led at n=1.
+2. **Structure adds nothing measurable at this scale.** Flat (one shared pool, 6 slots) scored 0.9880,
+   islands 0.9872, lessons-only swarm 0.9856, and flat with the old bandit 0.9868. The structured
+   arms (islands and nomig, n=12) trail the unstructured ones (flat and flatcum, n=9) by 0.0012.
+   Migrating lessons is no better than isolation (−0.0015, p ≈ 0.3). The island layer and global
+   layer are complexity without a measured payoff at K=3 and $25.
+3. **Iteration is the active ingredient; parallel sampling alone is not.** Best-of-N (0.9812) is the
+   lowest arm, and single (0.9830) is not distinguishable from it (p = 0.29).
+4. **The windowed mode bandit changes behaviour, not outcomes.** In flat, it raised crossover from
+   17% to 31% of builds and record-setting crossovers from 2 to 43. Flat with the night-1 cumulative
+   bandit nonetheless scores the same (0.9868 vs 0.9880, p = 0.39). What separates night 1's flat
+   (0.9820) from iteration 2's flat (0.9874 for flat and flatcum together, p = 0.055) is therefore
+   the run conditions, not the code.
+   - Night 1's Mac was CPU-starved by our own controllers: unpinned OpenBLAS spun one thread per
+     core. That degraded the time-bounded in-run evaluations, and with them selection.
+   - Inference, not proven: night 1's single agent spent most of its 4.9 h running alone after the
+     other arms had finished, so it got better conditions. That likely explains why it won.
+5. **The gap opens with budget.** At matched spend, single leads at $2.5 and ties at $6.25, then
+   flattens (0.980 → 0.983 from $6 to $25). The parallel arms keep climbing to 0.986–0.988, so larger
+   budgets should widen the gap. This is the next thing to test.
+6. **New problems: none passed the headroom screen.**
+   - C1, C3 and Erdős minimum overlap are saturated: the first build reaches ≥ 0.9987 of
+     AlphaEvolve's bound for about $0.50, and bon ≥ single.
+   - The binary merit factor was chosen because it is after the model's cutoff: OpenAI's October
+     2026 release (github.com/openai/math, family 076) proves merit factors are unbounded.
+     It fails the opposite way, with floor equal to ceiling. Every arm hits the Legendre-type
+     construction (F = 6.33 at N = 307) and nothing beats it. The proof is existential, and search
+     cost grows about as 1.34^N. "Unseen" is not enough: a benchmark needs a graded climb within
+     budget.
+7. **Measurement is now clean.**
+   - With pinned threads and per-run CPU blocks, in-run scores agree with the re-evaluation
+     (islands 0.9873 vs 0.9872).
+   - Night 1's finals re-scored on remote CPU cluster match their Mac re-evaluation, typically within
+     0.0005 (at most 0.0014).
+
+## Final C2 table (all finals re-run together; $25 per run)
+
+| code | arm | n | mean ± sd over runs | wall h | runs |
+|---|---|---|---|---|---|
+| next | flat | 6 | **0.9880 ± 0.0051** | 1.08 | 0.9954, 0.9900, 0.9896, 0.9876, 0.9853, 0.9801 |
+| next | islands | 6 | 0.9872 ± 0.0043 | 1.00 | 0.9926, 0.9921, 0.9870, 0.9852, 0.9832, 0.9829 |
+| next | flatcum (flat, cumulative bandit) | 3 | 0.9868 ± 0.0056 | 0.92 | 0.9906, 0.9894, 0.9804 |
+| next | nomig (swarm, lessons only) | 6 | 0.9856 ± 0.0051 | 0.98 | 0.9917, 0.9893, 0.9876, 0.9862, 0.9800, 0.9789 |
+| next | single | 9 | 0.9830 ± 0.0041 | 3.81 | 0.9891, 0.9879, 0.9871, 0.9825, 0.9823, 0.9816, 0.9810, 0.9786, 0.9773 |
+| next | bon | 3 | 0.9812 ± 0.0037 | 0.90 | 0.9841, 0.9825, 0.9770 |
+| night 1 | single | 1 | 0.9863 | 4.85 | |
+| night 1 | islands / nomig | 2 / 2 | 0.9853 / 0.9854 | 1.0 | |
+| night 1 | swarm / flat / bon | 3 / 3 / 3 | 0.9823 / 0.9820 / 0.9801 | 1.2–1.3 | |
+
+**Exact one-sided permutation tests on run means.** None is corrected for multiplicity. The
+pre-planned question since night 1 is parallel vs single.
+
+| comparison | diff | p |
+|---|---|---|
+| parallel iterative (n=21) > single (n=9) | +0.0039 | **0.021** |
+| flat > single | +0.0050 | 0.032 |
+| islands > single | +0.0041 | 0.044 |
+| islands > bon / flat > bon | +0.0059 / +0.0068 | 0.048 / 0.048 |
+| single > bon | +0.0018 | 0.29 |
+| flat > islands | +0.0009 | 0.38 |
+| islands > nomig (isolation vs lessons) | +0.0015 | 0.29 |
+| structured (islands + nomig) > flat + flatcum | −0.0012 | 0.72 |
+| flat (windowed) > flatcum (cumulative) | +0.0012 | 0.39 |
+| flat + flatcum (iter 2) > flat (night 1) | +0.0056 | 0.055 |
+
+**Best score so far at matched spend** (in-run local grader, mean over runs, from each run's
+trajectory):
+
+| arm | @$2.5 | @$6.25 | @$12.5 | @$25 |
+|---|---|---|---|---|
+| single (n=9) | **0.9757** | **0.9804** | 0.9812 | 0.9830 |
+| islands (6) | 0.9652 | 0.9794 | 0.9817 | 0.9873 |
+| nomig (6) | 0.9761 | 0.9780 | 0.9828 | 0.9856 |
+| flat (6) | 0.9739 | 0.9791 | 0.9836 | **0.9880** |
+| flatcum (3) | 0.9748 | 0.9787 | 0.9859 | 0.9868 |
+| bon (3) | 0.9748 | 0.9788 | 0.9808 | 0.9812 |
+
+**Mechanism** (`scripts/mechanism.py`): build mix, the modes that set run records, and the lineage
+depth of the final best.
+
+| group | builds new / refine / crossover | records by new / refine / crossover | depth of final best |
+|---|---|---|---|
+| next/flat | 0.20 / 0.50 / 0.31 | 7 / 58 / 43 | 5–8 |
+| next/flatcum | 0.18 / 0.64 / 0.17 | 2 / 35 / 2 | 4–7 |
+| next/islands | 0.49 / 0.20 / 0.31 | 24 / 7 / 38 | 3–8 |
+| next/nomig | 0.52 / 0.26 / 0.22 | 25 / 15 / 11 | 2–5 |
+| next/single | 0.18 / 0.39 / 0.43 | 18 / 55 / 101 | 10–21 |
+| night1/islands | 0.51 / 0.35 / 0.14 | 11 / 4 / 0 | 1–2 |
+
+The single agent builds the deepest lineages (10–21 steps), yet plateaus after about $6. Depth
+alone is not enough. The winning arms combine parallel lineages with refine and crossover chains
+5–8 deep.
+
+## Headroom screens ($10 per arm)
+
+| problem | single best | bon best | first build | verdict |
+|---|---|---|---|---|
+| c1 (first autocorrelation, ref. AlphaEvolve 1.5053) | 0.99911 | 0.99801 (stopped at $3.40) | 0.99867 | saturated |
+| c3 (third autocorrelation, ref. 1.4557) | 0.99800 | 0.99888 (stopped at $3.75) | 0.99535 | saturated |
+| erdos (minimum overlap, ref. 0.380924) | 0.99997 | 0.99992 (stopped at $3.14) | 0.99933 | saturated |
+| merit307 (binary merit factor, ref. 6.3421) | 0.99804 | 0.99804 | 0.99804 | floor = ceiling |
+| merit4099 | 1.00906 | 1.00906 | 1.00906 | floor = ceiling |
+
+At N=307, 46 of 48 bon candidates returned exactly F = 6.329684 (E = 7445). Offline probes
+using the agents' own tabu search gained nothing in 5 min at N=307, nothing at N=151 or N=211,
+and 5.46 → 5.84 at N=101 in 45 s.
+
+## Infrastructure findings
+
+- **Self-inflicted load.** The controller scores candidates in-process (`numpy.convolve` up to
+  N = 200k), and unpinned OpenBLAS spun about 27 cores per controller. The first remote CPU cluster launch
+  had 9 controllers using all 140 cores, and candidate programs got 2.6× less CPU. The fix,
+  `swarm/__init__.py`, pins threads to 1 and cut controller CPU from 139 cores to 0.1. The same bug
+  very likely drove the Mac's load of 20–180 and its heat on night 1. The aborted batch cost $15.89.
+- **Per-run CPU blocks.** Each run uses `taskset` with `scripts/cpuset.py`. A greedy program in one
+  run cannot slow another run, and per-program compute is equal across arms.
+- **Parallel re-evaluation.** One process per CPU pair (`REEVAL_OUT`, then `merge_reeval.py`)
+  cut 47 × 3 evaluations to about 45 min.
+
+---
+
+# Night 1 (2026-12-24/25)
 
 Status: **complete** for the first night (31 runs, ≈ $528 of model spend at list prices).
 Design: `PROPOSAL.md` (§6 = revisions from these results). Raw runs: `runs/<name>/`

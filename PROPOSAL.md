@@ -179,3 +179,29 @@ What the first runs changed, in order of confidence:
 7. **Measurement hygiene.** Time-bounded graders are load-sensitive: compare finals only after
    re-running them together (`scripts/reeval_interleaved.py`); report n ≥ 3 replicates; report
    dollars-to-target and wall clock alongside best-at-budget.
+
+## 7. Revisions after iteration 2 (2026-12-26; evidence in `RESULTS.md`, iteration 2)
+
+1. **The pitch holds on C2.** Parallel lineage iteration beats a single agent at equal dollars
+   (+0.0039, n=21 vs 9, p = 0.02) in about a quarter of the wall time. Best-of-N without iteration
+   does not. Keep "parallel slots, each iterating on lineages from a shared board" as the core.
+2. **Default to the simplest arrangement: one shared pool (flat).** Islands, framing, the epoch
+   layer and migration showed no benefit at K=3 × 2 slots and $25. Keep islands as an option, and
+   test them only where homogenization can actually bite: many more slots (≥ 24), longer runs, or a
+   second model family. Do not pay for the global layer by default.
+3. **The windowed mode bandit is neutral on outcome.** It shifts effort to crossover and deepens
+   lineages, but flat with the cumulative bandit scores the same. Keep it, since it is harmless and
+   arguably better behaved, but do not credit it for gains.
+4. **Measure returns to budget next.** Single flattens after about $6 while the parallel arms keep
+   climbing to $25. The value of a swarm should grow with budget, so run flat vs single at
+   $50–100 (and flat at 12–24 slots) before any further structural work.
+5. **Benchmarks: "unseen" is necessary but not sufficient.** The problem also needs a graded
+   climb within budget: the first sample far from the best, and iteration beating independent
+   samples. C1, C3 and Erdős are saturated, and the merit factor is a compute wall (floor =
+   ceiling). C2 is still the only discriminating problem, so finding a second one is the main
+   open item. Candidates are larger or variant autocorrelation-type objectives where the first
+   build lands near 0.97, and a software task with hidden tests, which also exercises the
+   adversary/QA idea in §6.5.
+6. **Infrastructure rules.** Pin native thread pools in every process that scores candidates. Give
+   each concurrent run its own CPU block. Re-evaluate finals together. Run heavy experiments on
+   remote CPU cluster.
