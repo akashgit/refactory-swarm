@@ -17,7 +17,7 @@ def group(name: str) -> str:
 
 
 rows = defaultdict(lambda: {"runs": 0, "modes": Counter(), "records": Counter(), "depth": []})
-for d in map(Path, sys.argv[1:]):
+for d in (p for p in map(Path, sys.argv[1:]) if (p / "events.jsonl").is_file()):
     cands = [json.loads(l) for l in (d / "events.jsonl").open()]
     cands = [e for e in cands if e["ev"] == "candidate"]
     if not cands:
