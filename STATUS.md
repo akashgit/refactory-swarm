@@ -2,7 +2,7 @@
 
 ## Iteration 2 (running on remote CPU cluster, started 14:52)
 
-Akash chose option 3 now with option 2 in parallel, with a ~$500 cap for the round, raised to ~$700 at 16:20. Everything CPU-heavy
+Akash chose option 3 now with option 2 in parallel, with a ~$500 cap for the round, raised to ~$700 at 16:20 and to $1000 at 22:40. Everything CPU-heavy
 runs on remote CPU cluster (not the Mac, for heat): CPU workspace `swarm` (node cluster-node), code in
 `~/rs-next` = branch `next` (synced by git bundle; `ssh cpu-server`).
 
@@ -29,6 +29,16 @@ runs on remote CPU cluster (not the Mac, for heat): CPU workspace `swarm` (node 
   islands, single (names `i2b-c2-*`), one seed of every arm per wave. Ends with a combined
   interleaved re-evaluation of all 21 iteration-2 C2 finals + night 1's 14
   (`runs/i2-c2-all.reeval.txt`); done when `runs/i2b-c2.done` exists (expected ~02:00–03:00).
+- **Night 2 (`scripts/iter3_c2.sh`, $300, launched 22:55 from `~/rs-i3`, a detached worktree of
+  `next` at 52006e3 whose `runs/` links to `~/rs-next/runs`):** Akash asked for the most useful
+  experiments without waiting for approval. Seeds 6–8 of: flat (→ n=6: do islands add anything over
+  one pool?), `flatcum` = flat with `--mode-window 0`, the night-1 cumulative bandit (is the
+  windowed bandit what improved iteration 2, or the machine?), nomig (→ n=6: lessons vs isolation),
+  single (→ n=9). Then one re-evaluation of all 47 C2 finals on three pinned CPU pairs in parallel,
+  merged (`runs/c2-final.reeval.json`) and analysed (`runs/c2-final.analysis.txt`). Done when
+  `runs/i3-c2.done` exists (expected ~05:00). Mechanism script: `scripts/mechanism.py`.
+- **Wrap-up when done:** analysis + RESULTS.md section; copy runs to the Mac; delete the credential
+  (`ssh cpu-server rm -rf (RAM-only credential directory)`) and kill the backstop sleeper.
 - **Aborted first launch** ($15.89, `runs/aborted/i2-c2-blas/`): each controller's unpinned OpenBLAS
   spun ~27 cores (it scores candidates in-process), so 9 runs used all 140 cores and starved the
   time-bounded programs. Fixed in `swarm/__init__.py` (threads pinned to 1). The same thing very
@@ -39,7 +49,7 @@ runs on remote CPU cluster (not the Mac, for heat): CPU workspace `swarm` (node 
 - **Credential:** Akash's ADC is in RAM only on the workspace (`$GOOGLE_APPLICATION_CREDENTIALS`,
   mode 600). A backstop deletes it at ~10:40 local on 12-26; delete it yourself when the round
   ends: `ssh cpu-server rm -rf (RAM-only credential directory)`. Then `cluster-cli stop swarm`.
-- Spend committed: ≈ $620 of ~$700 (C2 $225 + $300, aborted $16, screens ~$80). The rest is slack; a follow-up comparison on a problem that passes
+- Spend committed: ≈ $925 of $1000 (C2 $225 + $300 + $300, aborted $16, screens ~$80). The rest is slack.
   the screen.
 
 ## Night 1
