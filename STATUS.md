@@ -1,21 +1,37 @@
-# Status / how to resume (updated 2026-12-26, 04:40 local)
+# Status / how to resume (updated 2026-12-27, 00:55 local)
 
-**State:** iteration 2 and night 2 are **complete**. Nothing is running. The remote CPU cluster workspace
-`swarm` is **stopped**, and everything is saved; relaunch with `cluster-cli launch swarm`. Akash's ADC
-credential was **deleted** from it at 04:25 and verified gone. All runs are copied to `runs/` on
-the Mac. Write-up: `RESULTS.md`, iteration-2 section with TL;DR at the top. Design revisions:
-`PROPOSAL.md` §7. Code and scripts: branch `next` (worktree `../refactory-swarm-next`), not yet
-merged into `main`. **Recommend merging:** `next` contains the BLAS-pinning fix, which matters for
-the Mac's heat too.
+**State:** iteration 3 (finalisation round) is **running** on remote CPU cluster workspace `swarm`
+(cluster-node). Akash's ADC credential is back on it **in RAM only** (`$GOOGLE_APPLICATION_CREDENTIALS`,
+mode 600, same protocol as before), with a backstop sleeper that deletes it at ~20:35 on 12-27.
+Delete it and kill the sleeper as soon as the runs end. Code: branch `next` (worktree
+`../refactory-swarm-next`), still not merged into `main`.
+
+**Goal (Akash, 12-26):** "finalize this project if we find a swarm refactory design that is good
+enough to go; we can use cheaper model as needed." Budget +$200 → cap **$1200** (≈$285 left).
+**Go criterion, fixed in advance:** flat (one shared pool, 6 parallel slots) beats single at
+matched dollars on at least one problem besides Opus-C2. Then the final design is flat + the task
+loop; otherwise report C2-only.
+
+**Iteration 3 plan:** Claude Haiku 5.5 ($0.10/$0.50 per M tokens, ~57× cheaper per candidate than
+Opus; Sonnet 5.6 is not enabled on the Vertex project, Sonnet 5.5 is). A weaker model may not have
+memorised c1/c3/erdos, so they may regain headroom, and replicates become cheap (CPU is now the
+limit, not dollars).
+1. Pilot (done): Haiku single C2 $0.05 → 7/7 valid, 0.955, ~84 s and ~$0.008 per candidate.
+2. Screen (`scripts/h_screen.sh`, ~$7, launched 00:48): 6 problems × {single, flat, bon} at
+   $0.40, names `h-screen-*`; table via `scripts/screen_report.py`. Done when
+   `runs/h-screen.done` exists.
+3. Main: flat vs single, n≈6, Haiku, on the problems that pass (+ C2), via `scripts/queue.py`
+   (greedy CPU queue, longest jobs first); re-evaluate finals interleaved.
+
+Code fixes this round: Haiku long-prompt price tier in `llm.py`; `Budget` default estimates scaled
+by the routed model's price (they were Opus-sized and made a cheap-model run refuse to start).
+
+## Iteration 2 summary (2026-12-26)
 
 **Headline:** parallel lineage iteration beats a single agent at equal dollars on C2 (+0.0039,
 n=21 vs 9, p = 0.02) in about a quarter of the wall time. Flat ≈ islands ≈ lessons-only swarm, so
 the structure adds nothing measurable. The windowed bandit is neutral. Single flattens after about
-$6 while parallel arms keep climbing.
-
-**Next options (PROPOSAL §7):** returns-to-budget test (flat vs single at $50–100; flat at 12–24
-slots); find a second discriminating problem (C2 is still the only one); adversary/QA task type.
-Total spend so far: night 1 ≈ $528, iteration 2 ≈ $915 (cap $1000).
+$6 while parallel arms keep climbing. Spend: night 1 ≈ $528, iteration 2 ≈ $915.
 
 ## Iteration 2 (log, 2026-12-25 14:52 → 12-26 04:20)
 
