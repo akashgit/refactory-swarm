@@ -1,23 +1,25 @@
-# Status / how to resume (updated 2026-12-27, 20:50 UTC)
+# Status / how to resume (updated 2026-12-27, 21:20 UTC)
 
-**State: complete; design settled.** Nothing is running. Workspace `swarm` is **stopped**; Akash's
-ADC credential was **deleted** from it at 20:33 UTC (verified: only `libpod_lock` in `/dev/shm`),
-the backstop sleeper killed. All runs are on the Mac in `runs/`. Branch `next` is **merged into
-`main`** (d0b8685).
+**Repo is public:** https://github.com/akashgit/refactory-swarm (history scrubbed of internal
+names before the first push; a pre-rewrite backup bundle is kept locally outside the repo).
 
-**Outcome:** the recommended design is **flat**: one shared board, 6 parallel identical agents,
-the Refactory task loop, code scheduler, bandit. It beats a single agent at equal dollars on every
-problem that can separate the arms (pooled over Opus-C2, Haiku-C2, Haiku-C1: p = 0.004) and beats
-best-of-N (p < 0.0001), in about a fifth of the wall time, and it works with Haiku 5.5 at ~1/50
-of Opus's cost. Islands / migration / global layer never added anything measurable. Details:
-`RESULTS.md` § Iteration 3; README § Recommended configuration.
+**State: all-configurations test running** on the remote CPU workspace (`scripts/all_configs.sh`,
+launched 21:03 UTC from a fresh clone of the public repo at `~/rsw`): every file in `examples/`
+(single, flat, flat-adaptive, flat-fixed, islands, swarm, swarm-lessons, swarm-adaptive,
+best-of-n) on C2 with Haiku 5.5 at $0.80, seeds 10–13 = 36 runs (~$29), then a 3-rep
+re-evaluation and `scripts/analyze_configs.py` → `runs/cfg.analysis.txt`. Done when
+`runs/cfg.done` exists (expected ~01:00 UTC). The ADC credential is on the workspace in RAM only
+(same protocol), with a backstop that deletes it at ~04:58 UTC; delete it and stop the workspace
+when the batch ends. Then: redo the c1 re-evaluation (bug fixed, see RESULTS) and write up.
 
-**Spend:** night 1 ≈ $528, iteration 2 ≈ $915 cumulative, iteration 3 (Haiku) $41.69 →
-≈ $957 of the $1200 cap.
+**Design so far:** `flat` is the default (beats single, pooled p = 0.004; beats best-of-N,
+p < 0.0001). Akash's direction (12-27): keep every tested layout as a supported configuration,
+make configuration intuitive, add stage-level allocation, test everything. Done in code: TOML
+config + flags (`swarm init`, `--dry-run`), layouts single | flat | islands | swarm | best-of-n,
+stage allocation rules | fixed | adaptive (`src/swarm/stages.py`), 42 tests.
 
-**Open:** release (Akash asked 12-27 whether to release the repo; awaiting where to publish);
-known issue in `scripts/reeval_interleaved.py` (c1 finals score 0 under that script only, see
-RESULTS § Iteration 3 → Known issue).
+**Spend:** night 1 ≈ $528, iteration 2 ≈ $915 cumulative, iteration 3 (Haiku) $41.69, this test
+~$29 → ≈ $986 of the $1200 cap.
 
 ## Iteration 2 summary (2026-12-26)
 

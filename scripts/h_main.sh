@@ -6,7 +6,7 @@
 #
 # usage (on the workspace, from ~/rs-next), one PROBLEM:BUDGET per problem:
 #   SEEDS="0 1 2 3 4 5" setsid -f sh scripts/h_main.sh c2:0.80 c1:0.80 heilbronn:0.40 > runs/h-main.queue.log 2>&1
-# Jobs go through scripts/queue.py (singles first: they take ~3x longer; flat and bon interleaved
+# Jobs go through scripts/run_queue.py (singles first: they take ~3x longer; flat and bon interleaved
 # by seed). Then every final is re-evaluated 3 times, one repetition per pinned CPU pair in
 # parallel, merged and analysed.
 cd "$(dirname "$0")/.."
@@ -19,7 +19,7 @@ for s in $SEEDS; do for pb in "$@"; do p=${pb%%:*}; b=${pb#*:}
 for s in $SEEDS; do for pb in "$@"; do p=${pb%%:*}; b=${pb#*:}
   echo "14 h-main-$p-flat-s$s --problem $p --arm flat $M --budget $b --seed $s" >> $J
   echo "14 h-main-$p-bon-s$s --problem $p --arm bon $M --budget $b --seed $s" >> $J; done; done
-python3 scripts/queue.py $J
+python3 scripts/run_queue.py $J
 ALL="$(ls -d runs/h-main-*-s* | grep -v '\.log$' | tr '\n' ' ')"
 for k in 0 1 2; do
   REEVAL_OUT=runs/h-main.reeval.r$k.json taskset -c "$(python3 scripts/cpuset.py $((2 * k)) 2)" \

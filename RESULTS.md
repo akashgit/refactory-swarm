@@ -30,7 +30,7 @@ Claude Haiku 5.5 on Vertex (Sonnet 5.6 is not enabled on the project). Screen: 6
 {single, flat, bon} at $0.40, n=1 (`runs/h-screen.report.txt`): circle packing and Erdős are
 saturated for Haiku too (first build ≥ 0.9994), c3 has little room, c1/c2/Heilbronn have room.
 Main: single, flat, bon × {c2 $0.80, c1 $0.80, Heilbronn $0.40} × 6 seeds = 54 runs, ~$36, each run
-on its own pinned CPU block (`scripts/h_main.sh`, `scripts/queue.py`); analysis
+on its own pinned CPU block (`scripts/h_main.sh`, `scripts/run_queue.py`); analysis
 `runs/h-main.analysis.txt`. C2 and Heilbronn use the interleaved re-evaluation; c1 uses the in-run
 score (see Known issue), which matched re-evaluation to ~1e-4 on every pinned run checked.
 
@@ -46,12 +46,14 @@ Matched spend (mean best so far, in-run): single leads at 1/8 of the budget on a
 flat overtakes by 1/4 (C2) or at the cap (C1), the same crossover Opus showed on C2 at $12.50 of
 $25. Single − bon is positive too (C2 p = 0.07, C1 p = 0.009): iteration matters for Haiku.
 
-## Known issue
+## Re-scoring bug (found and fixed)
 
-`scripts/reeval_interleaved.py` scored every c1 final 0 (`scorer error: FileNotFoundError: '1'`);
-the same program scores normally when evaluated directly. The fault appears only for problems
-whose scorer imports scipy lazily, and only under that script's command line (argv[1] = "1").
-Not yet fixed; it does not affect runs, only the separate re-scoring.
+`scripts/reeval_interleaved.py` scored every c1 final 0 (`scorer error: FileNotFoundError: '1'`).
+Cause: running `python scripts/x.py` puts `scripts/` first on the import path, and the new job
+queue was named `scripts/queue.py`, so scipy's `import queue` (inside the c1 scorer) ran the queue
+script, which tried to open its first argument (`'1'`) as a jobs file. C2 and Heilbronn do not use
+scipy, so they were unaffected. Fixed by renaming it `scripts/run_queue.py`; a test now fails if any
+script shadows a standard-library module. Runs were never affected, only the separate re-scoring.
 
 # Iteration 2 (2026-12-25/26)
 

@@ -89,7 +89,7 @@ reservations.
 uv run swarm run --config examples/flat.toml --name my-run   # writes runs/my-run/
 uv run swarm report runs/my-run
 uv run swarm compare runs/a runs/b --at 0.2 --at 0.4         # matched-spend comparison
-python3 scripts/queue.py jobs.txt                            # many runs, each on its own CPUs
+python3 scripts/run_queue.py jobs.txt                            # many runs, each on its own CPUs
 uv run python scripts/watch.py runs/*                        # live progress
 uv run pytest                                                # config, allocation and mock-run tests
 ```
@@ -97,7 +97,7 @@ uv run pytest                                                # config, allocatio
 Each run writes `runs/<name>/`: `events.jsonl` (every call, task, candidate, epoch), `objects/`
 (content-addressed artifacts), `summary.json`, and the final artifact. Graded programs are
 time-bounded, so compare finals from different batches only after re-running them together
-(`scripts/reeval_interleaved.py`), and give concurrent runs separate CPUs (`scripts/queue.py`).
+(`scripts/reeval_interleaved.py`), and give concurrent runs separate CPUs (`scripts/run_queue.py`).
 
 ## Code
 

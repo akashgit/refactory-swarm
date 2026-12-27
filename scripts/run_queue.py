@@ -8,7 +8,7 @@ processes exit.
 Jobs file, one per line:  NCPU NAME swarm-run-arguments...   (blank lines and # comments skipped)
 Each runs as `.venv/bin/swarm run ARGS --name NAME > runs/NAME.log`.
 
-usage: python3 scripts/queue.py JOBS_FILE
+usage: python3 scripts/run_queue.py JOBS_FILE
 """
 
 import os
