@@ -65,6 +65,9 @@ STRS = {"type": "array", "items": STR}
 RESEARCH_SCHEMA = _obj({"notes": {"type": "array", "items": _obj({"title": STR, "body": STR})}})
 STRATEGY_SCHEMA = _obj({"title": STR, "approach": STR, "rationale": STR, "differs_from": STR})
 REVIEW_SCHEMA = _obj({"diagnosis": STR, "keep": STR, "next_steps": STRS})
+RATING = {"type": "integer", "enum": [0, 1, 2, 3]}
+ASSESS_SCHEMA = _obj({"research": RATING, "strategize": RATING, "build": RATING, "review": RATING,
+                      "rationale": STR})
 FRAME_SCHEMA = _obj({"framings": {"type": "array", "items": _obj({"title": STR, "description": STR})}})
 CONSOLIDATE_SCHEMA = _obj({
     "state_of_search": STR,
@@ -212,6 +215,24 @@ def build_tools(problem: Any) -> list[dict[str, Any]]:
 
 
 # ── global tasks ───────────────────────────────────────────────────────────
+
+
+def assess_prompt() -> str:
+    return """\
+TASK: ASSESS
+
+A team of identical agents will work on this problem. Each free agent takes one of four stages:
+- research: gather known results, best constructions, techniques and pitfalls into notes;
+- strategize: propose a genuinely different approach for builders to try;
+- build: implement, run and evaluate a candidate (this is where results come from);
+- review: diagnose a strong candidate and say what to fix or try next.
+
+Rate how much THIS problem needs each stage, 0-3 (0 = barely, 1 = a little, 2 = normal,
+3 = critical). Consider: is there literature with known constructions or bounds worth looking up?
+How many truly different approaches are plausible? How hard is a correct, fast implementation? How
+subtle are failures, and how much would a diagnosis help the next attempt? Give a one-paragraph
+rationale.
+"""
 
 
 def frame_prompt(k: int, avoid: str = "") -> str:

@@ -1,0 +1,9 @@
+# Baseline: six independent one-shot solutions, keep the best.
+# swarm run --config examples/best-of-n.toml
+problem = "c2"
+budget = 0.80
+model = "claude-haiku-5-5"
+
+[team]
+layout = "best-of-n"
+agents = 6

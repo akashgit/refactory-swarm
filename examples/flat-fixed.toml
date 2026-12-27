@@ -1,0 +1,13 @@
+# Flat, with fixed stage shares (more strategy and review than the rules give).
+# swarm run --config examples/flat-fixed.toml
+problem = "c2"
+budget = 0.80
+model = "claude-haiku-5-5"
+
+[team]
+layout = "flat"
+agents = 6
+
+[stages]
+allocation = "fixed"
+shares = { research = 0.05, strategize = 0.15, build = 0.55, review = 0.25 }

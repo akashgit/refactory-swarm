@@ -1,8 +1,9 @@
 """An island: a board, a framing, some agent slots, and a scheduler written in code.
 
-The scheduler turns Refactory's stages into tasks: research when the island knows nothing,
-strategize when it has too few open strategies, review elites that have no review, otherwise build.
-Build mode (new lineage / refine / crossover) is chosen by an epsilon-greedy bandit rewarded by
+The scheduler turns Refactory's stages into tasks. Which stage a free agent gets is set by the
+allocation policy (`stages.py`): the original rules (research when the island knows nothing,
+strategize when it has too few open strategies, review elites that have no review, otherwise
+build), fixed shares, or adaptive shares. Build mode (new lineage / refine / crossover) is chosen by an epsilon-greedy bandit rewarded by
 improvement, so effort shifts to whatever has been working on this island.
 """
 
@@ -13,6 +14,7 @@ from collections import Counter, deque
 from dataclasses import dataclass, field
 
 from .board import Board, Candidate
+from .stages import DEFAULT_SHARES, StageState, normalize
 from .tasks import IslandView, TaskSpec
 
 
@@ -35,6 +37,11 @@ class IslandConfig:
     # migration and isolated islands both beat the full swarm there), so pushing migrants harder
     # needs its own test.
     migrant_first: bool = False
+    # Stage allocation (see stages.py): rules | fixed | adaptive. `shares` are the target (fixed)
+    # or starting (adaptive) fraction of tasks per stage.
+    allocation: str = "rules"
+    shares: dict[str, float] | None = None
+    stall_builds: int = 4
 
 
 @dataclass
@@ -78,6 +85,8 @@ class Island:
         self.epoch_start_best = self.board.best_score()
         self.epochs_stalled = 0
         self.resets = 0
+        self.stage = StageState(mode=cfg.allocation, base=normalize(cfg.shares or DEFAULT_SHARES),
+                                stall_builds=cfg.stall_builds)
 
     @property
     def view(self) -> IslandView:
@@ -91,6 +100,8 @@ class Island:
     def next_task(self, rng: random.Random) -> TaskSpec:
         if self.cfg.policy == "bon":
             return TaskSpec("build", self.index, mode="bon")
+        if self.cfg.allocation != "rules":
+            return self._share_task(rng)
         b = self.board
         busy = Counter(t.kind for t in self.inflight.values())
         if not any(n.kind == "research" for n in b.notes) and busy["research"] == 0:
@@ -102,6 +113,35 @@ class Island:
             for e in b.elites(self.cfg.elite_k):
                 if e.origin != "seed" and b.review_of(e.id) is None and e.id not in reviewing:
                     return TaskSpec("review", self.index, target=e)
+        return self._build_task(rng)
+
+    def _review_target(self) -> Candidate | None:
+        reviewing = {t.target.id for t in self.inflight.values() if t.kind == "review" and t.target}
+        for e in self.board.elites(self.cfg.elite_k):
+            if e.origin != "seed" and self.board.review_of(e.id) is None and e.id not in reviewing:
+                return e
+        return None
+
+    def _share_task(self, rng: random.Random) -> TaskSpec:
+        """Fixed / adaptive allocation: bootstrap research and a strategy, then give the free agent
+        the feasible stage furthest below its share."""
+        b = self.board
+        busy = Counter(t.kind for t in self.inflight.values())
+        shares = self.stage.shares()
+        if shares["research"] > 0 and busy["research"] == 0 and not any(
+                n.kind == "research" for n in b.notes):
+            return TaskSpec("research", self.index)
+        if shares["strategize"] > 0 and busy["strategize"] == 0 and not b.open_strategies():
+            return TaskSpec("strategize", self.index)
+        feasible = ["build"] + [k for k in ("research", "strategize") if shares[k] > 0]
+        target = self._review_target() if shares["review"] > 0 else None
+        if target is not None:
+            feasible.append("review")
+        kind = self.stage.pick(feasible)
+        if kind == "review":
+            return TaskSpec("review", self.index, target=target)
+        if kind in ("research", "strategize"):
+            return TaskSpec(kind, self.index)
         return self._build_task(rng)
 
     def _build_task(self, rng: random.Random) -> TaskSpec:
@@ -150,9 +190,12 @@ class Island:
         b_ = rng.choice(migrants) if migrants and rng.random() < 0.5 else rng.choice(others)
         return TaskSpec("build", self.index, mode="crossover", parents=[a, b_])
 
-    def record_build(self, task: TaskSpec, best_before: float, best_task_score: float | None) -> float:
-        """Update bandit statistics; returns the reward."""
+    def record_build(self, task: TaskSpec, best_before: float, best_task_score: float | None,
+                     made: int = 0, valid: int = 0) -> float:
+        """Update bandit and allocation statistics; returns the reward."""
         self.builds += 1
+        self.stage.record_build(best_task_score is not None and best_task_score > best_before + 1e-12,
+                                made, valid)
         if task.mode not in self.mode_stats or best_task_score is None:
             reward = 0.0
         elif best_task_score > best_before + 1e-12:
@@ -178,6 +221,8 @@ class Island:
         self.epoch_start_best = self.board.best_score()
         self.epochs_stalled = 0
         self.resets += 1
+        self.stage.since_improvement = 0
+        self.stage.recent_invalid.clear()
 
     def _fresh_stats(self) -> dict[str, ModeStat]:
         return {m: ModeStat(self.cfg.mode_window) for m in ("new", "refine", "crossover")}
@@ -192,5 +237,6 @@ class Island:
             "stalled": self.epochs_stalled,
             "resets": self.resets,
             "modes": {m: [s.n, round(s.reward, 2)] for m, s in self.mode_stats.items()},
+            "stages": self.stage.snapshot(),
             **self.board.snapshot(),
         }

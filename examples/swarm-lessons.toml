@@ -1,0 +1,13 @@
+# Swarm that passes lessons only, not results.
+# swarm run --config examples/swarm-lessons.toml
+problem = "c2"
+budget = 0.80
+model = "claude-haiku-5-5"
+
+[team]
+layout = "swarm"
+agents = 6
+groups = 3
+
+[swarm]
+migrate = "lessons"

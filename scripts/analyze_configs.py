@@ -1,0 +1,108 @@
+"""Compare configurations on one problem: re-evaluated final score per run, grouped by config.
+
+Run names cfg-<config>-s<seed> (scripts/all_configs.sh). Earlier Haiku C2 runs at the same budget
+(h-main-c2-<arm>-s<seed>) are pooled into single / flat / best-of-n when their re-evaluation file is
+given too. Tests: exact permutation tests on run means, each config against flat and single, both
+directions. Also each config's stage mix (share of started tasks) and, for adaptive runs, the
+assessed stage ratings.
+
+usage: python3 scripts/analyze_configs.py RUNS_ROOT REEVAL.json [REEVAL.json ...]
+"""
+
+import itertools
+import json
+import re
+import statistics
+import sys
+from pathlib import Path
+
+STAGES = ("research", "strategize", "build", "review")
+
+
+def perm_p(a, b):
+    """Exact P(mean(A) - mean(B) >= observed) over all splits of the pooled runs."""
+    pooled, k = a + b, len(a)
+    obs = statistics.mean(a) - statistics.mean(b)
+    hits = total = 0
+    for idx in itertools.combinations(range(len(pooled)), k):
+        s = set(idx)
+        x = [pooled[i] for i in s]
+        y = [pooled[i] for i in range(len(pooled)) if i not in s]
+        total += 1
+        hits += statistics.mean(x) - statistics.mean(y) >= obs - 1e-12
+    return hits / total
+
+
+def config_of(run: str) -> str | None:
+    m = re.match(r"cfg-(.+)-s\d+$", run)
+    if m:
+        return m.group(1)
+    m = re.match(r"h-main-c2-(single|flat|bon)-s\d+$", run)
+    if m:
+        return {"bon": "best-of-n"}.get(m.group(1), m.group(1))
+    return None
+
+
+def main() -> None:
+    root = Path(sys.argv[1])
+    groups: dict[str, list[dict]] = {}
+    for f in sys.argv[2:]:
+        for r in json.loads(Path(f).read_text()):
+            cfg = config_of(r["run"])
+            d = root / r["run"]
+            if cfg is None or not (d / "summary.json").exists():
+                continue
+            s = json.loads((d / "summary.json").read_text())
+            started = {k: 0 for k in STAGES}
+            for isl in s["islands"]:
+                for k, v in isl.get("stages", {}).get("started", {}).items():
+                    started[k] = started.get(k, 0) + v
+            assess = None
+            for line in (d / "events.jsonl").open():
+                if '"ev": "assess"' in line:
+                    assess = json.loads(line)["ratings"]
+                    break
+            groups.setdefault(cfg, []).append({
+                "run": r["run"], "score": r["mean"], "local": s["best_local"],
+                "wall": s["wall_s"], "spent": s["budget"]["spent"],
+                "cands": s["budget"]["candidates"], "started": started, "assess": assess,
+                "pooled": r["run"].startswith("h-main")})
+
+    order = sorted(groups, key=lambda c: -statistics.mean(x["score"] for x in groups[c]))
+    print(f"{'config':15} {'n':>2} {'mean':>7} {'sd':>7} {'wall h':>6} {'$':>5} {'cands':>5}  "
+          f"stage mix (research/strategize/build/review % of tasks)   finals")
+    for c in order:
+        g = groups[c]
+        xs = [x["score"] for x in g]
+        tot = {k: sum(x["started"][k] for x in g) for k in STAGES}
+        n_tasks = sum(tot.values()) or 1
+        mix = "/".join(f"{100 * tot[k] / n_tasks:.0f}" for k in STAGES)
+        pooled = sum(x["pooled"] for x in g)
+        print(f"{c:15} {len(g):2d} {statistics.mean(xs):7.4f} "
+              f"{statistics.stdev(xs) if len(xs) > 1 else 0:7.4f} "
+              f"{statistics.mean(x['wall'] for x in g) / 3600:6.2f} "
+              f"{statistics.mean(x['spent'] for x in g):5.2f} "
+              f"{statistics.mean(x['cands'] for x in g):5.0f}  {mix:>13}"
+              f"{' (stage counts: new runs only)' if pooled else '':30}  "
+              + ", ".join(f"{v:.4f}" for v in sorted(xs, reverse=True))
+              + (f"   [{pooled} pooled from h-main]" if pooled else ""))
+    for ref in ("flat", "single"):
+        if ref not in groups or len(groups[ref]) < 2:
+            continue
+        R = [x["score"] for x in groups[ref]]
+        print(f"\nagainst {ref} (n={len(R)}): diff, one-sided p ({ref} better), p (other better)")
+        for c in order:
+            if c == ref or len(groups[c]) < 2:
+                continue
+            X = [x["score"] for x in groups[c]]
+            print(f"  {c:15} {statistics.mean(X) - statistics.mean(R):+.4f}   "
+                  f"p({ref} > {c}) = {perm_p(R, X):.3f}   p({c} > {ref}) = {perm_p(X, R):.3f}")
+    ratings = [(x["run"], x["assess"]) for c in order for x in groups[c] if x["assess"]]
+    if ratings:
+        print("\nadaptive runs, assessed need per stage (0-3):")
+        for run, r in ratings:
+            print(f"  {run:28} " + "  ".join(f"{k} {r[k]}" for k in STAGES))
+
+
+if __name__ == "__main__":
+    main()

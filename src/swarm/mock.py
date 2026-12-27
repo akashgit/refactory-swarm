@@ -25,6 +25,10 @@ class MockAgent(Agent):
                     "rationale": "mock", "differs_from": "everything"}
         if kind == "review":
             return {"diagnosis": "mock diagnosis", "keep": "mock", "next_steps": ["a", "b"]}
+        if kind == "assess":
+            return {"research": random.randint(0, 3), "strategize": random.randint(0, 3),
+                    "build": random.randint(1, 3), "review": random.randint(0, 3),
+                    "rationale": "mock"}
         if kind == "frame":
             k = int(re.search(r"Propose (\d+)", prompt).group(1))
             return {"framings": [{"title": f"angle {i}", "description": "mock"} for i in range(k)]}

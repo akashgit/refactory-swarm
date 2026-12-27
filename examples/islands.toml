@@ -1,0 +1,10 @@
+# Three isolated groups of two, each with its own board and angle of attack.
+# swarm run --config examples/islands.toml
+problem = "c2"
+budget = 0.80
+model = "claude-haiku-5-5"
+
+[team]
+layout = "islands"
+agents = 6
+groups = 3

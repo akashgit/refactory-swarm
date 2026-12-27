@@ -1,0 +1,12 @@
+# Flat, with stage shares set by an up-front assessment and adapted to stalls and failures.
+# swarm run --config examples/flat-adaptive.toml
+problem = "c2"
+budget = 0.80
+model = "claude-haiku-5-5"
+
+[team]
+layout = "flat"
+agents = 6
+
+[stages]
+allocation = "adaptive"

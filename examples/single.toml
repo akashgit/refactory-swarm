@@ -1,0 +1,8 @@
+# One agent works through every stage itself.
+# swarm run --config examples/single.toml
+problem = "c2"
+budget = 0.80
+model = "claude-haiku-5-5"
+
+[team]
+layout = "single"

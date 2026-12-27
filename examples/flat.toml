@@ -1,0 +1,9 @@
+# All agents share one board (recommended).
+# swarm run --config examples/flat.toml
+problem = "c2"
+budget = 0.80
+model = "claude-haiku-5-5"
+
+[team]
+layout = "flat"
+agents = 6

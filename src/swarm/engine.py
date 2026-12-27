@@ -26,12 +26,18 @@ from .budget import Budget
 from .island import Island, IslandConfig
 from .llm import LLM, CallRecord, price_of
 from .problem import EvalResult, Problem, get_problem
+from .stages import ALLOCATIONS, normalize, shares_from_ratings
 from .store import RunStore
 from .tasks import (
-    CONSOLIDATE_SCHEMA, FRAME_SCHEMA, RESEARCH_SCHEMA, REVIEW_SCHEMA, STRATEGY_SCHEMA, TaskSpec,
-    build_prompt, consolidate_prompt, frame_prompt, research_prompt, review_prompt,
+    ASSESS_SCHEMA, CONSOLIDATE_SCHEMA, FRAME_SCHEMA, RESEARCH_SCHEMA, REVIEW_SCHEMA, STRATEGY_SCHEMA, TaskSpec,
+    assess_prompt, build_prompt, consolidate_prompt, frame_prompt, research_prompt, review_prompt,
     strategize_prompt,
 )
+
+
+# Layouts (how agents are arranged), internal names. "best-of-n" is accepted as an alias of "bon".
+ARMS = ("single", "flat", "islands", "swarm", "bon")
+LAYOUTS = ("single", "flat", "islands", "swarm", "best-of-n")
 
 
 @dataclass
@@ -71,22 +77,36 @@ class RunConfig:
     max_wall_s: float | None = None  # stop starting new tasks after this much wall time
     migrate_elite: bool = True  # swarm: send the neighbour's best artifact along with its lessons
     mode_window: int = 6  # build-mode bandit memory per mode; 0 = cumulative (night-1 behaviour)
+    allocation: str = "rules"  # stage allocation: rules | fixed | adaptive (see stages.py)
+    shares: dict[str, float] | None = None  # fixed: target shares; adaptive: ignored (assessed)
     mock: bool = False
+
+    def __post_init__(self) -> None:
+        self.arm = {"best-of-n": "bon"}.get(self.arm, self.arm)
+        if self.arm not in ARMS:
+            raise ValueError(f"unknown layout {self.arm!r}; choose one of {', '.join(LAYOUTS)}")
+        if self.allocation not in ALLOCATIONS:
+            raise ValueError(f"unknown stage allocation {self.allocation!r}; "
+                             f"choose one of {', '.join(ALLOCATIONS)}")
+        if self.shares is not None:
+            self.shares = normalize(self.shares)
 
     @property
     def label(self) -> str:
         return (self.arm + ("" if self.migrate_elite or self.arm != "swarm" else "-nomig")
-                + ("-cum" if self.mode_window == 0 else ""))
+                + ("-cum" if self.mode_window == 0 else "")
+                + ("" if self.allocation == "rules" or self.arm == "bon" else f"-{self.allocation}"))
 
     def shape(self) -> tuple[int, int, bool, IslandConfig]:
+        stages = dict(allocation=self.allocation, shares=self.shares)
         if self.arm in ("swarm", "islands"):  # islands: framed but isolated (no epoch layer)
             return (self.islands, self.slots_per_island, True,
-                    IslandConfig(mode_window=self.mode_window))
+                    IslandConfig(mode_window=self.mode_window, **stages))
         if self.arm == "flat":
             return (1, self.islands * self.slots_per_island, False,
-                    IslandConfig(elite_k=5, mode_window=self.mode_window))
+                    IslandConfig(elite_k=5, mode_window=self.mode_window, **stages))
         if self.arm == "single":
-            return 1, 1, False, IslandConfig(mode_window=self.mode_window)
+            return 1, 1, False, IslandConfig(mode_window=self.mode_window, **stages)
         if self.arm == "bon":
             return 1, self.islands * self.slots_per_island, False, IslandConfig(policy="bon")
         raise ValueError(f"unknown arm {self.arm}")
@@ -241,7 +261,7 @@ class Run:
         if task.strategy is not None and best_task is not None:
             s = task.strategy
             s.best_score = best_task if s.best_score is None else max(s.best_score, best_task)
-        reward = island.record_build(task, best_before, best_task)
+        reward = island.record_build(task, best_before, best_task, made=len(made), valid=len(scores))
         self.store.event("build_end", task=task.id, island=island.index, mode=task.mode,
                          stop=out.get("stop"), turns=out.get("turns"), made=len(made),
                          best=best_task, best_before=best_before, reward=reward,
@@ -256,6 +276,17 @@ class Run:
         while len(framings) < k:
             framings.append("")
         return framings[:k]
+
+    async def _assess(self) -> dict[str, float]:
+        """Adaptive allocation: rate how much this problem needs each stage, once, up front."""
+        tid = new_id("g")
+        data = await self.agent.structured("assess", assess_prompt(), ASSESS_SCHEMA,
+                                           {"task": tid, "island": -1}) or {}
+        ratings = {k: data.get(k, 2) for k in ("research", "strategize", "build", "review")}
+        shares = shares_from_ratings(ratings)
+        self.store.event("assess", ratings=ratings, shares={k: round(v, 3) for k, v in shares.items()},
+                         rationale=str(data.get("rationale", ""))[:600])
+        return shares
 
     async def _end_epoch(self) -> None:
         self.epoch += 1
@@ -388,6 +419,7 @@ class Run:
                 await asyncio.sleep(1.0)
                 continue
             island.inflight[task.id] = task
+            island.stage.started[task.kind] += 1
             self.store.event("task_start", task=task.id, kind=task.kind, island=island.index,
                              mode=task.mode, worker=wid,
                              parents=[p.id for p in task.parents],
@@ -427,6 +459,8 @@ class Run:
                                valid=seed_result.valid, feedback=seed_result.feedback,
                                lineage="seed", origin="seed")
         self.store.event("seed", score=self._seed.score, feedback=seed_result.feedback)
+        if cfg.allocation == "adaptive" and cfg.arm != "bon":
+            self.icfg.shares = await self._assess()
         framings = [""] * self.n_islands
         if self.frame_on:
             framings = await self._frame(self.n_islands)
