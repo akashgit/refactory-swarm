@@ -24,7 +24,7 @@ from .agent import Agent, BuildLimits, Routing
 from .board import Candidate, Note, Review, Strategy, new_id
 from .budget import Budget
 from .island import Island, IslandConfig
-from .llm import LLM, CallRecord
+from .llm import LLM, CallRecord, price_of
 from .problem import EvalResult, Problem, get_problem
 from .store import RunStore
 from .tasks import (
@@ -101,11 +101,13 @@ class Run:
         self.root = Path(cfg.out_root) / name
         self.root.mkdir(parents=True, exist_ok=True)
         self.store = RunStore(self.root)
-        self.budget = Budget(cfg.budget_usd, cfg.candidate_cap)
+        routing = Routing(models=cfg.models, efforts=cfg.efforts, default_model=cfg.model)
+        opus_out = price_of("claude-opus-5-5")[1]
+        self.budget = Budget(cfg.budget_usd, cfg.candidate_cap,
+                             scale=lambda kind: price_of(routing.model(kind))[1] / opus_out)
         self.rng = random.Random(cfg.seed)
         self.task_cost: dict[str, float] = defaultdict(float)
         self.llm = LLM(model=cfg.model, concurrency=cfg.concurrency, on_call=self._on_call)
-        routing = Routing(models=cfg.models, efforts=cfg.efforts, default_model=cfg.model)
         limits = BuildLimits(cfg.max_evals, cfg.max_scratch, cfg.max_turns)
         scratch_env = getattr(self.problem, "scratch_env", {})
         agent_cls = Agent

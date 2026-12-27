@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
+from typing import Callable
 
 
 @dataclass
@@ -19,6 +20,9 @@ class Budget:
     candidates: int = 0
     by_kind: dict[str, float] = field(default_factory=lambda: defaultdict(float))
     calls_by_kind: dict[str, int] = field(default_factory=lambda: defaultdict(int))
+    # Multiplier on the default estimates per task kind. The defaults are sized for Opus 5.5; a
+    # cheaper model's first tasks would otherwise reserve far more than they cost.
+    scale: Callable[[str], float] = lambda kind: 1.0
     # Running mean cost per task kind, for reservations.
     _task_cost: dict[str, list[float]] = field(default_factory=lambda: defaultdict(list))
 
@@ -34,7 +38,7 @@ class Budget:
         history = self._task_cost[kind][-20:]
         if history:
             return sum(history) / len(history)
-        return {"build": 0.6, "consolidate": 0.15, "frame": 0.05}.get(kind, 0.08)
+        return {"build": 0.6, "consolidate": 0.15, "frame": 0.05}.get(kind, 0.08) * self.scale(kind)
 
     def try_reserve(self, kind: str) -> float | None:
         est = self.estimate(kind)
