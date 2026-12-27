@@ -270,6 +270,207 @@ def main():
 '''
 
 
+# ── Headroom candidates (iteration 2): C1, C3, Erdős minimum overlap ─────────
+# Minimisation problems from AlphaEvolve's mathematical results (Novikov et al. 2025, appendix B;
+# Georgiev, Gómez-Serrano, Tao, Wagner 2025), each with a chain of small published improvements,
+# i.e. the same family as C2, where search structure mattered on night 1. Constructions are step
+# functions on a uniform grid; for step functions of equal width the autoconvolution and the
+# cross-correlation are piecewise linear in the shift, so their maxima over the grid are exact.
+# Score = best_known / value (higher is better; >1 beats the reference).
+
+C1_BEST = 1.5053  # AlphaEvolve upper bound on C1 (Matolcsi–Vinuesa 2010: 1.50992)
+C3_BEST = 1.4557  # AlphaEvolve upper bound on C3 (previous: 1.4581)
+ERDOS_BEST = 0.380924  # AlphaEvolve upper bound on Erdős's minimum overlap M (Haugland 2016: 0.380927)
+_MAX_STEPS = 100_000
+
+
+def _steps(data: dict[str, Any], lo: float | None) -> np.ndarray | EvalResult:
+    values = data.get("values")
+    length = data.get("length")
+    if not isinstance(values, list) or not values:
+        return _fail("missing or empty values array")
+    if not isinstance(length, int) or isinstance(length, bool):
+        return _fail("length must be an integer")
+    if len(values) != length:
+        return _fail(f"length mismatch: declared {length}, actual {len(values)}")
+    if length > _MAX_STEPS:
+        return _fail(f"length above {_MAX_STEPS}")
+    try:
+        arr = np.asarray(values, dtype=float)
+    except (TypeError, ValueError):
+        return _fail("non-numeric values")
+    if arr.ndim != 1 or not np.all(np.isfinite(arr)):
+        return _fail("values must be a flat list of finite numbers")
+    if lo is not None:
+        if np.any(arr < lo - 1e-9):
+            i = int(np.argmax(arr < lo - 1e-9))
+            return _fail(f"value {i}: below {lo} ({arr[i]})")
+        arr = np.maximum(arr, lo)
+    return arr
+
+
+def _autoconv(a: np.ndarray) -> np.ndarray:
+    from scipy.signal import convolve
+
+    return convolve(a, a, method="direct" if len(a) <= 20_000 else "fft")
+
+
+C1_BRIEF = (
+    "First autocorrelation inequality. For nonnegative f supported on [-1/4, 1/4], "
+    "max_t (f*f)(t) >= C1 (integral of f)^2. Find a step function f that makes the ratio "
+    "R(f) = max_t (f*f)(t) / (integral f)^2 as SMALL as possible (an upper bound on C1). The "
+    "construction is {\"values\": [h_0, ..., h_{N-1}], \"length\": N}: f equals h_i on the i-th of N "
+    "equal steps covering [-1/4, 1/4] (step width dx = 1/(2N)). Values must be finite and >= 0 "
+    "(values above -1e-9 are clipped to 0), N <= 100000. The grader computes, exactly for step "
+    "functions, R = max_k conv(h, h)[k] * dx / (sum(h) * dx)^2 = 2N * max(conv) / sum(h)^2. "
+    f"Score = {C1_BEST} / R (the constant function gives R = 2, score 0.7527)."
+)
+
+
+def score_c1(data: dict[str, Any]) -> EvalResult:
+    h = _steps(data, 0.0)
+    if isinstance(h, EvalResult):
+        return h
+    total = float(h.sum())
+    if total <= 0:
+        return _fail("integral of f is zero")
+    n = len(h)
+    r = 2.0 * n * float(_autoconv(h).max()) / total**2
+    if not math.isfinite(r) or r <= 0:
+        return _fail("non-finite ratio")
+    score = C1_BEST / r
+    return EvalResult(score, True, f"R = {r:.10f} ({score:.6f} of best known {C1_BEST}), N={n}",
+                      {"objective": r, "length": n})
+
+
+C3_BRIEF = (
+    "Third autocorrelation inequality. For real-valued (possibly negative) f supported on "
+    "[-1/4, 1/4], max_t |(f*f)(t)| >= C3 (integral of f)^2. Find a step function f that makes "
+    "R(f) = max_t |(f*f)(t)| / (integral f)^2 as SMALL as possible (an upper bound on C3). The "
+    "construction is {\"values\": [h_0, ..., h_{N-1}], \"length\": N}: f equals h_i on the i-th of N "
+    "equal steps covering [-1/4, 1/4] (dx = 1/(2N)). Values must be finite (negative allowed), "
+    "N <= 100000. The grader computes, exactly for step functions, "
+    "R = 2N * max|conv(h, h)| / sum(h)^2. "
+    f"Score = {C3_BEST} / R (the constant function gives R = 2, score 0.7279)."
+)
+
+
+def score_c3(data: dict[str, Any]) -> EvalResult:
+    h = _steps(data, None)
+    if isinstance(h, EvalResult):
+        return h
+    total = float(h.sum())
+    scale = float(np.abs(h).max())
+    if scale == 0 or abs(total) <= 1e-12 * scale * len(h):
+        return _fail("integral of f is (numerically) zero")
+    n = len(h)
+    r = 2.0 * n * float(np.abs(_autoconv(h)).max()) / total**2
+    if not math.isfinite(r) or r <= 0:
+        return _fail("non-finite ratio")
+    score = C3_BEST / r
+    return EvalResult(score, True, f"R = {r:.10f} ({score:.6f} of best known {C3_BEST}), N={n}",
+                      {"objective": r, "length": n})
+
+
+ERDOS_BRIEF = (
+    "Erdős minimum overlap problem (upper bound on the constant M). Find a step function "
+    "h: [0, 2] -> [0, 1] with integral of h equal to 1 that makes "
+    "C(h) = max_k integral h(x) (1 - h(x + k)) dx as SMALL as possible, where h and 1 - h are "
+    "both taken to be zero outside [0, 2]. The construction is "
+    "{\"values\": [h_0, ..., h_{N-1}], \"length\": N}: h equals h_i on the i-th of N equal steps "
+    "covering [0, 2] (dx = 2/N). Values must lie in [0, 1] (within 1e-9, then clipped), "
+    "|sum(h) * dx - 1| <= 1e-6, N <= 100000. The grader computes, exactly for step functions, "
+    "C = max(numpy.correlate(h, 1 - h, mode='full')) * dx. "
+    f"Score = {ERDOS_BEST} / C (h = 1/2 everywhere gives C = 0.5, score 0.7618)."
+)
+
+
+def score_erdos(data: dict[str, Any]) -> EvalResult:
+    h = _steps(data, 0.0)
+    if isinstance(h, EvalResult):
+        return h
+    if np.any(h > 1 + 1e-9):
+        i = int(np.argmax(h > 1 + 1e-9))
+        return _fail(f"value {i}: above 1 ({h[i]})")
+    h = np.minimum(h, 1.0)
+    n = len(h)
+    dx = 2.0 / n
+    integral = float(h.sum()) * dx
+    if abs(integral - 1.0) > 1e-6:
+        return _fail(f"integral of h is {integral:.10f}, must be 1 within 1e-6")
+    from scipy.signal import correlate
+
+    corr = correlate(h, 1.0 - h, mode="full", method="direct" if n <= 20_000 else "fft")
+    c = float(corr.max()) * dx
+    if not math.isfinite(c) or c <= 0:
+        return _fail("non-finite overlap")
+    score = ERDOS_BEST / c
+    return EvalResult(score, True, f"C = {c:.10f} ({score:.6f} of best known {ERDOS_BEST}), N={n}",
+                      {"objective": c, "length": n})
+
+
+# ── Binary merit factor (iteration 2: a frontier the model has not seen) ──────
+# OpenAI's math release (github.com/openai/math, family 076, October 2026, after Opus 5.5's
+# training cutoff) proves that the best merit factor at length N tends to infinity, disproving
+# Turyn's/Golay's bounded-merit-factor belief. The proof is existential ("no effective convergence
+# rate or signing algorithm"), so there is nothing to copy; what the model knows is the old
+# picture: Legendre-type constructions plateau near 6.3421 (Jedwab–Katz–Schmidt 2013) and
+# stochastic search does better at moderate N. Fixed prime lengths keep the classic constructions
+# equally available to every arm. Score = F / 6.3421 (can exceed 1, especially at moderate N).
+
+MF_REF = 6.3421
+
+
+def _merit_brief(n: int) -> str:
+    return (
+        f"Binary merit factor at length N = {n}. Find a sequence a_0..a_{{N-1}} with every a_i in "
+        "{-1, +1} maximising the merit factor F = N^2 / (2 E), where E = sum over k = 1..N-1 of "
+        "C_k^2 and C_k = sum over i of a_i a_{i+k} is the aperiodic autocorrelation. The "
+        f"construction is {{\"values\": [a_0, ..., a_{{N-1}}], \"length\": {n}}} with integer entries "
+        "-1 or 1 only. The grader computes the C_k exactly in integers. "
+        f"Score = F / {MF_REF}, where {MF_REF} is the best asymptotic merit factor of known explicit "
+        "constructions; searched sequences can exceed it, so a score above 1 is not a record here "
+        "(a uniformly random sequence has F near 1)."
+    )
+
+
+def _score_merit(n: int) -> Callable[[dict[str, Any]], EvalResult]:
+    def score(data: dict[str, Any]) -> EvalResult:
+        values = data.get("values")
+        if data.get("length") != n or not isinstance(values, list) or len(values) != n:
+            return _fail(f"need \"length\": {n} and exactly {n} values")
+        if any(isinstance(v, bool) or v not in (-1, 1) for v in values):
+            return _fail("every value must be the integer -1 or 1")
+        a = np.asarray(values, dtype=np.int64)
+        c = np.correlate(a, a, mode="full")[n:]  # C_1 .. C_{N-1}, exact in int64
+        energy = int(np.dot(c, c))
+        if energy == 0:
+            return _fail("zero autocorrelation energy")
+        f = n * n / (2.0 * energy)
+        s = f / MF_REF
+        return EvalResult(s, True, f"F = {f:.6f} (E = {energy}), score {s:.6f}",
+                          {"objective": f, "energy": energy})
+    return score
+
+
+MERIT_SEED = '''\
+import numpy as np
+
+
+def main():
+    n = {n}
+    rng = np.random.default_rng(0)
+    return {{"values": [int(x) for x in rng.choice([-1, 1], size=n)], "length": n}}
+'''
+
+
+STEP_SEED = '''\
+def main():
+    n = 600
+    return {{"values": [{v}] * n, "length": n}}
+'''
+
+
 # ── Problem class ────────────────────────────────────────────────────────────
 
 
@@ -331,4 +532,11 @@ PROBLEMS: dict[str, Callable[[], MathProblem]] = {
     "heilbronn": lambda: MathProblem("heilbronn", HB_BRIEF, HEILBRONN_BEST, HB_SEED,
                                      score_heilbronn),
     "c2": lambda: MathProblem("c2", C2_BRIEF, C2_BEST, C2_SEED, score_c2),
+    "c1": lambda: MathProblem("c1", C1_BRIEF, C1_BEST, STEP_SEED.format(v="1.0"), score_c1),
+    "c3": lambda: MathProblem("c3", C3_BRIEF, C3_BEST, STEP_SEED.format(v="1.0"), score_c3),
+    "erdos": lambda: MathProblem("erdos", ERDOS_BRIEF, ERDOS_BEST, STEP_SEED.format(v="0.5"),
+                                 score_erdos),
+    **{f"merit{n}": (lambda n=n: MathProblem(f"merit{n}", _merit_brief(n), MF_REF,
+                                             MERIT_SEED.format(n=n), _score_merit(n)))
+       for n in (307, 4099)},
 }

@@ -24,7 +24,7 @@ from .agent import Agent, BuildLimits, Routing
 from .board import Candidate, Note, Review, Strategy, new_id
 from .budget import Budget
 from .island import Island, IslandConfig
-from .llm import LLM, CallRecord
+from .llm import LLM, CallRecord, price_of
 from .problem import EvalResult, Problem, get_problem
 from .store import RunStore
 from .tasks import (
@@ -70,19 +70,23 @@ class RunConfig:
     target: float | None = None  # stop starting new tasks once the best score reaches this
     max_wall_s: float | None = None  # stop starting new tasks after this much wall time
     migrate_elite: bool = True  # swarm: send the neighbour's best artifact along with its lessons
+    mode_window: int = 6  # build-mode bandit memory per mode; 0 = cumulative (night-1 behaviour)
     mock: bool = False
 
     @property
     def label(self) -> str:
-        return self.arm + ("" if self.migrate_elite or self.arm != "swarm" else "-nomig")
+        return (self.arm + ("" if self.migrate_elite or self.arm != "swarm" else "-nomig")
+                + ("-cum" if self.mode_window == 0 else ""))
 
     def shape(self) -> tuple[int, int, bool, IslandConfig]:
         if self.arm in ("swarm", "islands"):  # islands: framed but isolated (no epoch layer)
-            return self.islands, self.slots_per_island, True, IslandConfig()
+            return (self.islands, self.slots_per_island, True,
+                    IslandConfig(mode_window=self.mode_window))
         if self.arm == "flat":
-            return 1, self.islands * self.slots_per_island, False, IslandConfig(elite_k=5)
+            return (1, self.islands * self.slots_per_island, False,
+                    IslandConfig(elite_k=5, mode_window=self.mode_window))
         if self.arm == "single":
-            return 1, 1, False, IslandConfig()
+            return 1, 1, False, IslandConfig(mode_window=self.mode_window)
         if self.arm == "bon":
             return 1, self.islands * self.slots_per_island, False, IslandConfig(policy="bon")
         raise ValueError(f"unknown arm {self.arm}")
@@ -97,11 +101,13 @@ class Run:
         self.root = Path(cfg.out_root) / name
         self.root.mkdir(parents=True, exist_ok=True)
         self.store = RunStore(self.root)
-        self.budget = Budget(cfg.budget_usd, cfg.candidate_cap)
+        routing = Routing(models=cfg.models, efforts=cfg.efforts, default_model=cfg.model)
+        opus_out = price_of("claude-opus-5-5")[1]
+        self.budget = Budget(cfg.budget_usd, cfg.candidate_cap,
+                             scale=lambda kind: price_of(routing.model(kind))[1] / opus_out)
         self.rng = random.Random(cfg.seed)
         self.task_cost: dict[str, float] = defaultdict(float)
         self.llm = LLM(model=cfg.model, concurrency=cfg.concurrency, on_call=self._on_call)
-        routing = Routing(models=cfg.models, efforts=cfg.efforts, default_model=cfg.model)
         limits = BuildLimits(cfg.max_evals, cfg.max_scratch, cfg.max_turns)
         scratch_env = getattr(self.problem, "scratch_env", {})
         agent_cls = Agent
@@ -439,15 +445,19 @@ class Run:
         final = max(valid, key=lambda c: (c.score, -c.seq), default=None)
         final_val = final_test = None
         if self.problem.has_holdout and valid:
-            # Same rule for every arm: top-5 distinct artifacts by local score, pick by validation.
+            # Same rule for every arm: every distinct artifact tied at the top local score (up to
+            # 20, so a saturated local grader does not reduce this to "the first five perfect
+            # candidates"), topped up to 5 by local score; pick by validation.
             seen: set[str] = set()
             top: list[Candidate] = []
+            best_local = max(c.score for c in valid)
             for c in sorted(valid, key=lambda c: (-c.score, c.seq)):
-                if c.sha not in seen:
-                    seen.add(c.sha)
-                    top.append(c)
-                if len(top) >= 5:
+                if c.sha in seen:
+                    continue
+                if len(top) >= 5 and (c.score < best_local - 1e-9 or len(top) >= 20):
                     break
+                seen.add(c.sha)
+                top.append(c)
             for c in top:
                 if c.val_score is None:
                     r = await self.problem.validate(c.artifact)

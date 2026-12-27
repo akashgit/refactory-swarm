@@ -20,16 +20,24 @@ from anthropic import AsyncAnthropicVertex, BetaFallbackState, BetaRefusalFallba
 # separately at similar rates; these are an estimate used for budgets and comparisons.
 PRICES: dict[str, tuple[float, float]] = {
     "claude-opus-5-5": (4.0, 20.0),
+    "claude-sonnet-5-6": (2.0, 10.0),
     "claude-sonnet-5-5": (2.0, 10.0),
     "claude-haiku-5-5": (0.10, 0.50),
     "claude-opus-4-8": (5.0, 25.0),
+}
+# Haiku 5.5's list price applies to prompts up to 100K tokens; longer prompts cost this instead.
+LONG_PROMPT_PRICES: dict[str, tuple[int, tuple[float, float]]] = {
+    "claude-haiku-5-5": (100_000, (0.50, 2.50)),
 }
 CACHE_WRITE = 1.25
 CACHE_READ = 0.10
 FALLBACK_MODEL = "claude-opus-4-8"
 
 
-def price_of(model: str) -> tuple[float, float]:
+def price_of(model: str, prompt_tokens: int = 0) -> tuple[float, float]:
+    for key, (limit, value) in LONG_PROMPT_PRICES.items():
+        if model.startswith(key) and prompt_tokens > limit:
+            return value
     for key, value in PRICES.items():
         if model.startswith(key):
             return value
@@ -37,13 +45,13 @@ def price_of(model: str) -> tuple[float, float]:
 
 
 def usage_cost(model: str, usage: Any) -> tuple[float, dict[str, int]]:
-    pin, pout = price_of(model)
     u = {
         "input": getattr(usage, "input_tokens", 0) or 0,
         "output": getattr(usage, "output_tokens", 0) or 0,
         "cache_write": getattr(usage, "cache_creation_input_tokens", 0) or 0,
         "cache_read": getattr(usage, "cache_read_input_tokens", 0) or 0,
     }
+    pin, pout = price_of(model, u["input"] + u["cache_write"] + u["cache_read"])
     cost = (
         u["input"] * pin
         + u["cache_write"] * pin * CACHE_WRITE
