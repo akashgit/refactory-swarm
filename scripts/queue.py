@@ -48,7 +48,6 @@ busy = set().union(*foreign.values()) if foreign else set()
 free = sorted(set(os.sched_getaffinity(0)) - busy)
 running: dict[subprocess.Popen, tuple[str, list[int]]] = {}
 env = dict(os.environ)
-env.setdefault("GOOGLE_APPLICATION_CREDENTIALS", "$GOOGLE_APPLICATION_CREDENTIALS")
 
 
 def log(msg: str) -> None:

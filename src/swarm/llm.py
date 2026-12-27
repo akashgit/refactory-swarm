@@ -1,8 +1,12 @@
-"""Claude on Vertex: one shared client, a concurrency limit, cost accounting.
+"""Claude access: one shared client, a concurrency limit, cost accounting.
 
 Every model call in the swarm goes through `LLM.call`. It streams (long outputs and tool inputs
-can be large), registers the refusal-fallback middleware (the server-side `fallbacks` parameter is
-not available on Vertex), charges the budget, and reports usage to the run store.
+can be large), registers the client-side refusal-fallback middleware, charges the budget, and
+reports usage to the run store.
+
+Provider: Google Vertex AI when `ANTHROPIC_VERTEX_PROJECT_ID` is set (credentials from gcloud
+application-default login; region from `CLOUD_ML_REGION`, default "global"); otherwise the Claude
+API, with credentials resolved by the SDK (`ANTHROPIC_API_KEY`, or an `ant auth login` profile).
 """
 
 from __future__ import annotations
@@ -14,7 +18,8 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 import anthropic
-from anthropic import AsyncAnthropicVertex, BetaFallbackState, BetaRefusalFallbackMiddleware
+from anthropic import (AsyncAnthropic, AsyncAnthropicVertex, BetaFallbackState,
+                       BetaRefusalFallbackMiddleware)
 
 # USD per million tokens (input, output), Anthropic first-party list prices. Vertex bills
 # separately at similar rates; these are an estimate used for budgets and comparisons.
@@ -87,13 +92,20 @@ class LLM:
         self.sem = asyncio.Semaphore(concurrency)
         self.on_call = on_call
         self.mid_stream_retries = 0
-        self.client = AsyncAnthropicVertex(
-            project_id=project_id or os.environ.get("ANTHROPIC_VERTEX_PROJECT_ID", "YOUR_GCP_PROJECT"),
-            region=region or os.environ.get("CLOUD_ML_REGION", "global"),
+        common = dict(
             max_retries=8,
             timeout=anthropic.Timeout(900.0, connect=20.0),
             middleware=[BetaRefusalFallbackMiddleware([{"model": FALLBACK_MODEL}])],
         )
+        project_id = project_id or os.environ.get("ANTHROPIC_VERTEX_PROJECT_ID")
+        if project_id:
+            self.client = AsyncAnthropicVertex(
+                project_id=project_id,
+                region=region or os.environ.get("CLOUD_ML_REGION", "global"),
+                **common,
+            )
+        else:
+            self.client = AsyncAnthropic(**common)
 
     async def call(
         self,

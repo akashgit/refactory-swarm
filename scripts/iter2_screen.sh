@@ -10,7 +10,6 @@
 # usage (on the workspace): nohup setsid sh scripts/iter2_screen.sh > runs/i2-screen.queue.log 2>&1 &
 cd "$(dirname "$0")/.."
 SW=.venv/bin/swarm
-export GOOGLE_APPLICATION_CREDENTIALS="${GOOGLE_APPLICATION_CREDENTIALS:-$GOOGLE_APPLICATION_CREDENTIALS}"
 mkdir -p runs
 blk() { python3 scripts/cpuset.py "$1" "$2"; }
 off=96

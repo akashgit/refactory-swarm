@@ -66,7 +66,6 @@ Each run writes `runs/<name>/`: `events.jsonl` (every call, task, candidate, epo
 
 ## Models
 
-Vertex project `YOUR_GCP_PROJECT` serves `claude-opus-5-5` (default), `claude-sonnet-5-5`,
-`claude-haiku-5-5`, `claude-opus-4-8`. Fable has no quota there and Mythos needs the project's
-data-sharing setting, so neither is used. Refusals fall back to `claude-opus-4-8` through the SDK's
+Runs use the Claude API, or Google Vertex AI when `ANTHROPIC_VERTEX_PROJECT_ID` is set (see
+`src/swarm/llm.py`). Experiments here used `claude-opus-5-5` (default) and `claude-haiku-5-5`. Refusals fall back to `claude-opus-4-8` through the SDK's
 client-side refusal-fallback middleware. Dollar figures use Anthropic list prices as an estimate.

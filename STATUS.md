@@ -107,8 +107,8 @@ runs on remote CPU cluster (not the Mac, for heat): CPU workspace `swarm` (node 
 
 - **Python:** `uv sync` (the `.venv` already exists). The CLI is `.venv/bin/swarm` or
   `uv run swarm`.
-- **Vertex:** `gcloud` ADC credentials. The project defaults to `YOUR_GCP_PROJECT`; override it
-  with `ANTHROPIC_VERTEX_PROJECT_ID`. Region is `global`. Check access with:
+- **Model access:** set `ANTHROPIC_VERTEX_PROJECT_ID` (plus `gcloud auth application-default
+  login`) for Vertex, or `ANTHROPIC_API_KEY` / `ant auth login` for the Claude API. Region is `global`. Check access with:
   `uv run swarm run --problem heilbronn --mock --budget 1`, then a $1 real run.
 - **JDK:** Homebrew `openjdk` at `/opt/homebrew/opt/openjdk/bin`; the Java problem sets PATH
   itself.

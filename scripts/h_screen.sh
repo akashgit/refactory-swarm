@@ -10,7 +10,6 @@
 #   setsid -f sh scripts/h_screen.sh > runs/h-screen.queue.log 2>&1
 cd "$(dirname "$0")/.."
 SW=.venv/bin/swarm
-export GOOGLE_APPLICATION_CREDENTIALS="${GOOGLE_APPLICATION_CREDENTIALS:-$GOOGLE_APPLICATION_CREDENTIALS}"
 M="--model claude-haiku-5-5 --budget 0.40 --seed 0"
 blk() { python3 scripts/cpuset.py "$1" "$2"; }
 go() {  # problem arm offset count

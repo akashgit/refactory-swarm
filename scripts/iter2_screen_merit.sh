@@ -6,7 +6,6 @@
 # usage (on the workspace): setsid -f sh scripts/iter2_screen_merit.sh > runs/i2-merit.queue.log 2>&1
 cd "$(dirname "$0")/.."
 SW=.venv/bin/swarm
-export GOOGLE_APPLICATION_CREDENTIALS="${GOOGLE_APPLICATION_CREDENTIALS:-$GOOGLE_APPLICATION_CREDENTIALS}"
 blk() { python3 scripts/cpuset.py "$1" "$2"; }
 taskset -c "$(blk 108 4)" $SW run --problem merit307 --arm single --budget 10 --name i2-screen-merit307-single > runs/i2-screen-merit307-single.log 2>&1 &
 taskset -c "$(blk 112 4)" $SW run --problem merit4099 --arm single --budget 10 --name i2-screen-merit4099-single > runs/i2-screen-merit4099-single.log 2>&1 &

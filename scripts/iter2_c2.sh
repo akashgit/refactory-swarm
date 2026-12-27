@@ -5,10 +5,9 @@
 # the same machine, so old-code and new-code finals are scored under identical conditions.
 #
 # usage (on the workspace): nohup setsid sh scripts/iter2_c2.sh > runs/i2-c2.queue.log 2>&1 &
-# Vertex credentials: GOOGLE_APPLICATION_CREDENTIALS (default: RAM-only copy in /dev/shm).
+# Model credentials come from the caller's environment (see src/swarm/llm.py).
 cd "$(dirname "$0")/.."
 SW=.venv/bin/swarm
-export GOOGLE_APPLICATION_CREDENTIALS="${GOOGLE_APPLICATION_CREDENTIALS:-$GOOGLE_APPLICATION_CREDENTIALS}"
 mkdir -p runs
 # Disjoint CPU blocks: 2 per slot + 2 for the controller (even-aligned, SMT siblings adjacent), so
 # every program in every arm gets the same share: 6-slot arms 14 CPUs, single 4. Total 96.

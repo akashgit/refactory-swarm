@@ -1,6 +1,6 @@
 # 02 — Refactory v2: dossier for the swarm design
 
-Source: `github.com/boston-harness-group/refactory` at `34b42cca12` (2026-12-24, v0.6.1 + unreleased), plus the
+Source: github.com/boston-harness-group/refactory at `34b42cca12` (2026-12-24, v0.6.1 + unreleased), plus the
 user's live-run findings in `~/refactory-briefs/`. Paths are relative to the repo root unless they
 start with `~`. Read-only survey: nothing was run.
 

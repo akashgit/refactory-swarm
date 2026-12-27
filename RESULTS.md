@@ -436,7 +436,7 @@ Build cost is mostly output tokens (721k ≈ $14.4) and cache writes (1.2M ≈ $
   are compared only after re-running them together.
 - **Budget overshoot:** builds already in flight when the cap is reached may overshoot it by up to
   ~5% (e5-nomig spent $26.26 of $25).
-- **Models on Vertex project `YOUR_GCP_PROJECT`:**
+- **Models available on the Vertex project used:**
   - working: opus-5-5, sonnet-5-5, sonnet-5, opus-4-8, haiku-5-5
   - 404: Opus/Sonnet 5.6 and Opus 5
   - 429, zero quota: Fable 5.x

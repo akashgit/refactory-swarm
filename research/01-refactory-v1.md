@@ -1,6 +1,6 @@
 # 01 — re:factory v1 ("remote-factory"): dossier for the swarm redesign
 
-Source: `github.com/boston-harness-group/remote-factory` at `3a74443e` (2026-09-28, 1,308 commits, Apr–Sep 2026), plus four idea notes in the Obsidian vault (Outer Loop, Design Mode v2, re:factory Overwatch, Factory Ledger). All paths below are repo-relative unless they start with `~`. Read-only survey: no code was run apart from read-only `git show` / `gh issue view` and a small aggregation script over the `benchmark-data` branch.
+Source: github.com/boston-harness-group/remote-factory at `3a74443e` (2026-09-28, 1,308 commits, Apr–Sep 2026), plus four idea notes in the Obsidian vault (Outer Loop, Design Mode v2, re:factory Overwatch, Factory Ledger). All paths below are repo-relative unless they start with `~`. Read-only survey: no code was run apart from read-only `git show` / `gh issue view` and a small aggregation script over the `benchmark-data` branch.
 
 **Warning about docs drift.** `docs/architecture.md`, `docs/self-improvement.md`, `factory/workflow/README.md` and parts of `ceo.md` still describe the Improve/Research/Meta modes and the 7-role Reviewer/Evaluator roster. Seventeen workflow modes, including `improve`, `research`, `meta`, `parallel_improve` and `evolve`, were **deleted on 2026-08-24** (commit `17fd85be`, PR #1346/#1376). Only `design`, `create` and `spec-generate` remain as built-in modes, plus the contributed workflows (`definitions.py:1361-1409`). Where docs and code disagree, this dossier follows the code.
 

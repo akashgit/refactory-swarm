@@ -10,7 +10,6 @@
 # usage (on the workspace): setsid -f sh scripts/iter2_c2b.sh > runs/i2b-c2.queue.log 2>&1
 cd "$(dirname "$0")/.."
 SW=.venv/bin/swarm
-export GOOGLE_APPLICATION_CREDENTIALS="${GOOGLE_APPLICATION_CREDENTIALS:-$GOOGLE_APPLICATION_CREDENTIALS}"
 blk() { python3 scripts/cpuset.py "$1" "$2"; }
 wave() {  # seed flat_off bon_off islands_off single_off
   taskset -c "$(blk $2 14)" $SW run --problem c2 --arm flat --budget 25 --seed $1 --name i2b-c2-flat-s$1 > runs/i2b-c2-flat-s$1.log 2>&1 &
