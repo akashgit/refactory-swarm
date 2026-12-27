@@ -29,6 +29,8 @@ async def main() -> None:
         for d, (prob, art) in arts.items():
             r = await prob.evaluate(art)
             scores[d].append(r.score if r.valid else 0.0)
+            if not r.valid:
+                print(f"INVALID {d.name}: {str(r.feedback)[:400]}", flush=True)
     rows = []
     for d, s in scores.items():
         rows.append({"run": d.name, "mean": statistics.mean(s),
