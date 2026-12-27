@@ -20,8 +20,15 @@ limit, not dollars).
 2. Screen (`scripts/h_screen.sh`, ~$7, launched 00:48): 6 problems × {single, flat, bon} at
    $0.40, names `h-screen-*`; table via `scripts/screen_report.py`. Done when
    `runs/h-screen.done` exists.
-3. Main: flat vs single, n≈6, Haiku, on the problems that pass (+ C2), via `scripts/queue.py`
-   (greedy CPU queue, longest jobs first); re-evaluate finals interleaved.
+   Screen at 01:17 UTC (flats + bon c2/cp): circle_packing and erdos saturated (first build
+   ≥0.9994) → dropped, their screen runs stopped; c3 little headroom (0.9954→0.9987); c1 moderate
+   (0.990→0.998); heilbronn climbs 0.88→1.0000 (optimum, at the end of $0.40); c2 0.916→0.971,
+   and c2 bon (0.976) > flat at $0.40, n=1 → bon added to the main run.
+3. Main (`scripts/h_main.sh c2:0.80 c1:0.80 heilbronn:0.40`, seeds 0–5, launched 01:19 UTC):
+   single, flat, bon × 3 problems × 6 seeds = 54 Haiku runs (~$35) through `scripts/queue.py`
+   (greedy pinned-CPU queue, singles first; it leaves CPUs of still-running screen runs alone).
+   Then a 3-rep re-evaluation and `scripts/analyze_h.py` → `runs/h-main.analysis.txt`. Done when
+   `runs/h-main.done` exists (expected ~5 h).
 
 Code fixes this round: Haiku long-prompt price tier in `llm.py`; `Budget` default estimates scaled
 by the routed model's price (they were Opus-sized and made a cheap-model run refuse to start).
