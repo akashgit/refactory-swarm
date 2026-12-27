@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 ARMS = ["single", "flat", "bon"]
+PAIRS = [("flat", "single"), ("flat", "bon"), ("single", "bon")]
 
 
 def perm_p(a: list[float], b: list[float]) -> float:
@@ -55,7 +56,7 @@ def main() -> None:
              "cap": s["budget"]["usd_cap"], "spent": s["budget"]["spent"],
              "cands": s["budget"]["candidates"], "traj": s["trajectory"]})
 
-    pooled_terms = []
+    pooled_terms: dict[tuple[str, str], list] = {}
     for prob in sorted(data):
         print(f"\n=== {prob} ===")
         print(f"{'arm':7} {'n':>2} {'mean':>8} {'sd':>7} {'local':>8} {'cands':>5} {'$':>5} "
@@ -72,36 +73,40 @@ def main() -> None:
                   f"{statistics.mean(x['spent'] for x in g):5.2f} "
                   f"{statistics.mean(x['wall'] for x in g) / 3600:6.2f}  "
                   + ", ".join(f"{v:.4f}" for v in sorted(xs, reverse=True)))
-        f, s = data[prob].get("flat", []), data[prob].get("single", [])
-        if len(f) >= 2 and len(s) >= 2:
-            F, S = [x["score"] for x in f], [x["score"] for x in s]
-            diff = statistics.mean(F) - statistics.mean(S)
-            wins = sum((a > b) + 0.5 * (a == b) for a in F for b in S) / (len(F) * len(S))
-            print(f"flat - single = {diff:+.4f}; P(flat > single) one-sided p = {perm_p(F, S):.3f}; "
-                  f"reverse p = {perm_p(S, F):.3f}; P(a flat run beats a single run) = {wins:.2f}")
-            sd = statistics.pstdev(F + S) or 1.0
-            pooled_terms.append((F, S, sd))
-            cap = f[0]["cap"]
-            print("matched spend (in-run best, mean over runs):  "
-                  + "  ".join(f"${cap * q:.2f}: flat {statistics.mean(best_at(x['traj'], cap * q) for x in f):.4f}"
-                              f" single {statistics.mean(best_at(x['traj'], cap * q) for x in s):.4f}"
-                              for q in (0.125, 0.25, 0.5, 1.0)))
+        for a, b in PAIRS:
+            ga, gb = data[prob].get(a, []), data[prob].get(b, [])
+            if len(ga) < 2 or len(gb) < 2:
+                continue
+            A, B = [x["score"] for x in ga], [x["score"] for x in gb]
+            diff = statistics.mean(A) - statistics.mean(B)
+            wins = sum((x > y) + 0.5 * (x == y) for x in A for y in B) / (len(A) * len(B))
+            print(f"{a} - {b} = {diff:+.4f}; one-sided p ({a} > {b}) = {perm_p(A, B):.3f}, "
+                  f"reverse p = {perm_p(B, A):.3f}; P(a {a} run beats a {b} run) = {wins:.2f}")
+            pooled_terms.setdefault((a, b), []).append((A, B, statistics.pstdev(A + B) or 1.0))
+        cap = next(iter(data[prob].values()))[0]["cap"]
+        print("matched spend (in-run best, mean over runs):")
+        for q in (0.125, 0.25, 0.5, 1.0):
+            print(f"  ${cap * q:.2f}: " + "  ".join(
+                f"{arm} {statistics.mean(best_at(x['traj'], cap * q) for x in data[prob][arm]):.4f}"
+                for arm in ARMS if data[prob].get(arm)))
 
-    if len(pooled_terms) > 1:
-        def stat(terms):
-            return statistics.mean((statistics.mean(F) - statistics.mean(S)) / sd for F, S, sd in terms)
-        obs = stat(pooled_terms)
+    def stat(terms):
+        return statistics.mean((statistics.mean(A) - statistics.mean(B)) / sd for A, B, sd in terms)
+
+    for (a, b), terms in pooled_terms.items():
+        if len(terms) < 2:
+            continue
+        obs = stat(terms)
         rng, hits, n = random.Random(0), 0, 20000
         for _ in range(n):
             perm = []
-            for F, S, sd in pooled_terms:
-                xs = F + S
+            for A, B, sd in terms:
+                xs = A + B
                 rng.shuffle(xs)
-                perm.append((xs[:len(F)], xs[len(F):], sd))
+                perm.append((xs[:len(A)], xs[len(A):], sd))
             hits += stat(perm) >= obs - 1e-12
-        print(f"\npooled over {len(pooled_terms)} problems: mean standardised flat - single = "
-              f"{obs:+.3f}, stratified permutation one-sided p = {hits / n:.4f}")
-
+        print(f"\npooled over {len(terms)} problems: mean standardised {a} - {b} = {obs:+.3f}, "
+              f"stratified permutation one-sided p ({a} > {b}) = {hits / n:.4f}")
 
 if __name__ == "__main__":
     main()
