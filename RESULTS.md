@@ -4,6 +4,55 @@
   ≈ $915 of model spend at list prices.
 - **Night 1** (2026-12-24/25): below. 31 runs, ≈ $528.
 
+# Iteration 3 (2026-12-27): the design holds on a second problem and a cheaper model
+
+## TL;DR
+
+1. **Recommended design: flat.** One shared board, 6 identical agents running the Refactory task
+   loop (research, strategize, build, review) in parallel, code scheduler, build-mode bandit. No
+   islands and no global layer: across iterations 1–3 they never added anything measurable.
+2. **Flat beats a single agent at equal dollars** on every problem that can separate the arms:
+   pooled over Opus-C2, Haiku-C2 and Haiku-C1, +0.90 sd, p = 0.004 (Haiku alone: p = 0.02).
+   Per problem the direction is the same each time; individually p = 0.03 (Opus C2), 0.09 (Haiku
+   C2), 0.09 (Haiku C1).
+3. **Flat beats best-of-N clearly**: pooled p < 0.0001; per problem p = 0.006 (Haiku C2), 0.001
+   (Haiku C1), 0.05 (Opus C2). Iterating on a shared pool beats independent sampling.
+4. **Flat finishes in about a fifth of single's wall time** (0.7–0.8 h vs 3.8–4.2 h at $0.80).
+5. **It works with Claude Haiku 5.5** at ~1/50 of Opus's cost per candidate. Haiku-flat C2 at
+   $0.80 (0.9803) is below Opus-flat at $25 (0.9880) but close to Opus-single at $25 (0.9830).
+6. **Where single wins:** small budgets and problems with a reachable ceiling. Single leads at
+   ≤1/8 of the budget everywhere, and reaches Heilbronn's known optimum first ($0.05–0.10 vs
+   $0.20 for flat). All arms end at the optimum there, so Heilbronn ties at the cap.
+
+## Setup
+
+Claude Haiku 5.5 on Vertex (Sonnet 5.6 is not enabled on the project). Screen: 6 problems ×
+{single, flat, bon} at $0.40, n=1 (`runs/h-screen.report.txt`): circle packing and Erdős are
+saturated for Haiku too (first build ≥ 0.9994), c3 has little room, c1/c2/Heilbronn have room.
+Main: single, flat, bon × {c2 $0.80, c1 $0.80, Heilbronn $0.40} × 6 seeds = 54 runs, ~$36, each run
+on its own pinned CPU block (`scripts/h_main.sh`, `scripts/queue.py`); analysis
+`runs/h-main.analysis.txt`. C2 and Heilbronn use the interleaved re-evaluation; c1 uses the in-run
+score (see Known issue), which matched re-evaluation to ~1e-4 on every pinned run checked.
+
+## Results
+
+| problem (Haiku) | single | flat | bon | flat − single | flat − bon | wall h (s / f / b) |
+|---|---|---|---|---|---|---|
+| C2 ($0.80) | 0.9751 | **0.9803** | 0.9686 | +0.0052, p = 0.088 | +0.0117, p = 0.006 | 3.8 / 0.7 / 0.4 |
+| C1 ($0.80) | 0.99933 | **0.99967** | 0.99867 | +0.00033, p = 0.088 | +0.00100, p = 0.001 | 4.2 / 0.8 / 0.8 |
+| Heilbronn ($0.40) | 1.0000 | 1.0000 | 1.0000 | tie (all at optimum) | tie | 2.1 / 0.4 / 0.6 |
+
+Matched spend (mean best so far, in-run): single leads at 1/8 of the budget on all three problems;
+flat overtakes by 1/4 (C2) or at the cap (C1), the same crossover Opus showed on C2 at $12.50 of
+$25. Single − bon is positive too (C2 p = 0.07, C1 p = 0.009): iteration matters for Haiku.
+
+## Known issue
+
+`scripts/reeval_interleaved.py` scored every c1 final 0 (`scorer error: FileNotFoundError: '1'`);
+the same program scores normally when evaluated directly. The fault appears only for problems
+whose scorer imports scipy lazily, and only under that script's command line (argv[1] = "1").
+Not yet fixed; it does not affect runs, only the separate re-scoring.
+
 # Iteration 2 (2026-12-25/26)
 
 All iteration-2 runs used branch `next` and ran on a remote CPU cluster CPU workspace, not the Mac. Each run

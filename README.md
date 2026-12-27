@@ -5,6 +5,19 @@ Refactory's stages (research, strategize, build, review) are task types any agen
 predefined specialist agents. Design and evidence: `PROPOSAL.md`, `research/00-synthesis.md`.
 Results: `RESULTS.md`.
 
+## Recommended configuration
+
+**Use the `flat` arm:** one shared board, 6 parallel slots, the full task loop. It beat a single
+agent at equal dollars on every problem that could separate them (pooled p = 0.004, Opus and Haiku)
+and beat best-of-N clearly, in about a fifth of the wall time. Islands, migration and the global
+layer are kept for research but never helped measurably. Claude Haiku 5.5 works as the model at
+~1/50 of Opus's cost; use Opus when the last fraction of quality matters.
+
+```bash
+uv run swarm run --problem c2 --arm flat --budget 25                              # Opus 5.5
+uv run swarm run --problem c2 --arm flat --budget 0.80 --model claude-haiku-5-5   # Haiku 5.5
+```
+
 ## Layout
 
 ```

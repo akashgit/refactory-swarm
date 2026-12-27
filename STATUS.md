@@ -1,37 +1,23 @@
-# Status / how to resume (updated 2026-12-27, 00:55 local)
+# Status / how to resume (updated 2026-12-27, 20:50 UTC)
 
-**State:** iteration 3 (finalisation round) is **running** on remote CPU cluster workspace `swarm`
-(cluster-node). Akash's ADC credential is back on it **in RAM only** (`$GOOGLE_APPLICATION_CREDENTIALS`,
-mode 600, same protocol as before), with a backstop sleeper that deletes it at ~20:35 on 12-27.
-Delete it and kill the sleeper as soon as the runs end. Code: branch `next` (worktree
-`../refactory-swarm-next`), still not merged into `main`.
+**State: complete; design settled.** Nothing is running. Workspace `swarm` is **stopped**; Akash's
+ADC credential was **deleted** from it at 20:33 UTC (verified: only `libpod_lock` in `/dev/shm`),
+the backstop sleeper killed. All runs are on the Mac in `runs/`. Branch `next` is **merged into
+`main`** (d0b8685).
 
-**Goal (Akash, 12-26):** "finalize this project if we find a swarm refactory design that is good
-enough to go; we can use cheaper model as needed." Budget +$200 → cap **$1200** (≈$285 left).
-**Go criterion, fixed in advance:** flat (one shared pool, 6 parallel slots) beats single at
-matched dollars on at least one problem besides Opus-C2. Then the final design is flat + the task
-loop; otherwise report C2-only.
+**Outcome:** the recommended design is **flat**: one shared board, 6 parallel identical agents,
+the Refactory task loop, code scheduler, bandit. It beats a single agent at equal dollars on every
+problem that can separate the arms (pooled over Opus-C2, Haiku-C2, Haiku-C1: p = 0.004) and beats
+best-of-N (p < 0.0001), in about a fifth of the wall time, and it works with Haiku 5.5 at ~1/50
+of Opus's cost. Islands / migration / global layer never added anything measurable. Details:
+`RESULTS.md` § Iteration 3; README § Recommended configuration.
 
-**Iteration 3 plan:** Claude Haiku 5.5 ($0.10/$0.50 per M tokens, ~57× cheaper per candidate than
-Opus; Sonnet 5.6 is not enabled on the Vertex project, Sonnet 5.5 is). A weaker model may not have
-memorised c1/c3/erdos, so they may regain headroom, and replicates become cheap (CPU is now the
-limit, not dollars).
-1. Pilot (done): Haiku single C2 $0.05 → 7/7 valid, 0.955, ~84 s and ~$0.008 per candidate.
-2. Screen (`scripts/h_screen.sh`, ~$7, launched 00:48): 6 problems × {single, flat, bon} at
-   $0.40, names `h-screen-*`; table via `scripts/screen_report.py`. Done when
-   `runs/h-screen.done` exists.
-   Screen at 01:17 UTC (flats + bon c2/cp): circle_packing and erdos saturated (first build
-   ≥0.9994) → dropped, their screen runs stopped; c3 little headroom (0.9954→0.9987); c1 moderate
-   (0.990→0.998); heilbronn climbs 0.88→1.0000 (optimum, at the end of $0.40); c2 0.916→0.971,
-   and c2 bon (0.976) > flat at $0.40, n=1 → bon added to the main run.
-3. Main (`scripts/h_main.sh c2:0.80 c1:0.80 heilbronn:0.40`, seeds 0–5, launched 01:19 UTC):
-   single, flat, bon × 3 problems × 6 seeds = 54 Haiku runs (~$35) through `scripts/queue.py`
-   (greedy pinned-CPU queue, singles first; it leaves CPUs of still-running screen runs alone).
-   Then a 3-rep re-evaluation and `scripts/analyze_h.py` → `runs/h-main.analysis.txt`. Done when
-   `runs/h-main.done` exists (expected ~5 h).
+**Spend:** night 1 ≈ $528, iteration 2 ≈ $915 cumulative, iteration 3 (Haiku) $41.69 →
+≈ $957 of the $1200 cap.
 
-Code fixes this round: Haiku long-prompt price tier in `llm.py`; `Budget` default estimates scaled
-by the routed model's price (they were Opus-sized and made a cheap-model run refuse to start).
+**Open:** release (Akash asked 12-27 whether to release the repo; awaiting where to publish);
+known issue in `scripts/reeval_interleaved.py` (c1 finals score 0 under that script only, see
+RESULTS § Iteration 3 → Known issue).
 
 ## Iteration 2 summary (2026-12-26)
 
