@@ -1,12 +1,12 @@
 """Compare configurations on one problem: re-evaluated final score per run, grouped by config.
 
-Run names cfg-<config>-s<seed> (scripts/all_configs.sh). Earlier Haiku C2 runs at the same budget
-(h-main-c2-<arm>-s<seed>) are pooled into single / flat / best-of-n when their re-evaluation file is
-given too. Tests: exact permutation tests on run means, each config against flat and single, both
+Run names <prefix>-<config>-s<seed> (default prefix cfg, scripts/all_configs.sh). Earlier Haiku
+runs at the same budget on the same problem (h-main-<problem>-<arm>-s<seed>) are pooled into
+single / flat / best-of-n when their re-evaluation file is given too. Tests: exact permutation tests on run means, each config against flat and single, both
 directions. Also each config's stage mix (share of started tasks) and, for adaptive runs, the
 assessed stage ratings.
 
-usage: python3 scripts/analyze_configs.py RUNS_ROOT REEVAL.json [REEVAL.json ...]
+usage: python3 scripts/analyze_configs.py [--prefix cfg] [--problem c2] RUNS_ROOT REEVAL.json [...]
 """
 
 import itertools
@@ -33,20 +33,31 @@ def perm_p(a, b):
     return hits / total
 
 
+PREFIX, PROBLEM = "cfg", "c2"
+
+
 def config_of(run: str) -> str | None:
-    m = re.match(r"cfg-(.+)-s\d+$", run)
+    m = re.match(rf"{PREFIX}-(.+)-s\d+$", run)
     if m:
         return m.group(1)
-    m = re.match(r"h-main-c2-(single|flat|bon)-s\d+$", run)
+    m = re.match(rf"h-main-{PROBLEM}-(single|flat|bon)-s\d+$", run)
     if m:
         return {"bon": "best-of-n"}.get(m.group(1), m.group(1))
     return None
 
 
 def main() -> None:
-    root = Path(sys.argv[1])
+    global PREFIX, PROBLEM
+    args = sys.argv[1:]
+    while args and args[0].startswith("--"):
+        opt, val, args = args[0], args[1], args[2:]
+        if opt == "--prefix":
+            PREFIX = val
+        elif opt == "--problem":
+            PROBLEM = val
+    root = Path(args[0])
     groups: dict[str, list[dict]] = {}
-    for f in sys.argv[2:]:
+    for f in args[1:]:
         for r in json.loads(Path(f).read_text()):
             cfg = config_of(r["run"])
             d = root / r["run"]
