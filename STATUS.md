@@ -1,6 +1,12 @@
-# Status / how to resume (updated 2026-12-28, 20:45 UTC)
+# Status / how to resume (updated 2026-12-28, 22:00 UTC)
 
-**Repo is public:** https://github.com/akashgit/refactory-swarm.
+**Released v0.1.0** (2026-12-28): https://github.com/akashgit/refactory-swarm/releases/tag/v0.1.0.
+MIT. Aimed at coding agents (AGENTS.md); users bring their own problem files (`swarm init problem`,
+`swarm check`). Real-model smoke run on `examples/problems/tsp.py` worked (Haiku).
+
+**Next (proposed):** establish the open claims on a benchmark suite with headroom. Pilot about 8
+candidate problems first, keep those where the first build closes ≤ 70% of the gap and runs keep
+climbing, then run power-planned comparisons.
 
 **Current assessment:** RESULTS.md top section. The framework works; the comparison between
 configurations rests on one problem with little headroom and too few runs per configuration, so
