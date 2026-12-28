@@ -23,6 +23,7 @@ from pathlib import Path
 import numpy as np
 
 from swarm.problem import get_problem
+from swarm.problems.kit import gap_closure
 
 REF = "flat"
 CONTRASTS = ("single", "islands", "flat-think", "flat-adaptive")
@@ -102,7 +103,7 @@ def main() -> None:
         cells = []
         for a in arms_all:
             xs = [(r["test"] if r["test"] is not None else st) for r in by_arm.get(a, [])]
-            g = np.array([(x - st) / (best - st) for x in xs])
+            g = np.array([gap_closure(x, st, best, getattr(prob, "scale", "linear")) for x in xs])
             G[p][a] = g
             cells.append(f"{g.mean():.3f}±{g.std(ddof=1) if len(g) > 1 else 0:.3f} n{len(g)}"
                          if len(g) else "-")

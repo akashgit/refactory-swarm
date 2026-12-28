@@ -97,3 +97,11 @@ def test_holdout_graders_and_mock_run(tmp_path):
     s = asyncio.run(run(cfg))
     assert s["errors"] == 0 and s["final"]["val"] == 0.5 and s["final"]["test"] == 0.25
     assert (tmp_path / "runs" / "toy" / "final_program.py").exists()
+
+
+def test_gap_closure_linear_and_log():
+    from swarm.problems.kit import gap_closure
+    assert gap_closure(0.5, 0.0, 1.0) == 0.5
+    assert abs(gap_closure(9.0, 1.0, 81.0, "log") - 0.5) < 1e-12   # 9x of 81x is halfway in log
+    assert gap_closure(0.0, 1.0, 81.0, "log") == 0.0                # a failure counts as no gain
+    assert gap_closure(0.5, 1.0, 81.0, "log") == 0.0                # slower than the seed: no gain

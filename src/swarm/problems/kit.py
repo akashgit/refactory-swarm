@@ -98,3 +98,15 @@ def run_harness(program: str, harness: str, files: dict[str, str | bytes] | None
             return json.loads((root / read).read_text()), None
         except (OSError, json.JSONDecodeError) as exc:
             return None, f"harness wrote no readable {read}: {exc}"
+
+
+def gap_closure(score: float, seed: float, best: float, scale: str = "linear") -> float:
+    """Progress from the seed (0) to BEST (1). On a log scale (multiplicative scores such as
+    speedups), scores at or below the seed's count as 0, including failures that score 0."""
+    import math
+
+    if scale == "log":
+        if seed <= 0 or best <= seed:
+            raise ValueError("log-scale gap closure needs 0 < seed < BEST")
+        return math.log(max(score, seed) / seed) / math.log(best / seed)
+    return (score - seed) / (best - seed)

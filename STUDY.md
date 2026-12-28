@@ -26,7 +26,9 @@ headroom screen (`scripts/screen.sh`, `scripts/analyze_screen.py`):
   reference (`BEST`);
 - flat runs climb at least 0.10 beyond that.
 
-If more than 7 problems qualify, the 7 with the largest climb are used. C2 from the earlier work
+At most one problem per family enters (the two AlgoTune stiff-ODE tasks are one family): if
+several from one family qualify, the one with the largest climb is used. If more than 7 problems
+qualify, the 7 with the largest climb are used. C2 from the earlier work
 does not qualify (first attempts close about 80% of its gap) and is not included.
 
 **Qualifying problems:** *(filled in from the screen before launch)*
@@ -58,6 +60,11 @@ The outcome is the final answer's score on the problem's **hidden test split**. 
 seen or used for selection during a run. Scores are put on one scale per problem as gap closure:
 
     g = (test score − seed's test score) / (BEST − seed's test score)
+
+Problems with multiplicative scores (speedups; `SCALE = "log"`, i.e. the AlgoTune tasks) use
+g = log(max(score, seed) / seed) / log(BEST / seed). On those problems, a final answer that is
+wrong on hidden instances scores 0 and therefore counts as no improvement (g = 0). Both rules were
+set before any screen data (`swarm.problems.kit.gap_closure`).
 
 For problems whose grader depends on run time, all finals are re-scored together with the test
 grader: 3 interleaved repetitions on pinned CPUs (`REEVAL_GRADER=test

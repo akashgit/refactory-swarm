@@ -21,6 +21,8 @@ Optional:
     NAME: str             default: the file name without .py
     TIMEOUT_S: int        seconds a candidate may run (default 60)
     BEST: float           best known score, shown to agents as a reference
+    SCALE: str            "linear" (default) or "log": how analysis scripts measure progress
+                          toward BEST (use "log" for multiplicative scores such as speedups)
     FILES: dict[str, str] files placed next to program.py when it runs and in each agent's scratch
                           directory (input data, instances, ...)
     validate(program) / test(program): hidden graders with the same return convention as
@@ -128,6 +130,9 @@ class FileProblem:
         self.seed = m.SEED
         self.eval_timeout_s = int(getattr(m, "TIMEOUT_S", 60))
         self.best = getattr(m, "BEST", None)
+        self.scale = str(getattr(m, "SCALE", "linear"))
+        if self.scale not in ("linear", "log"):
+            raise ValueError(f"{path}: SCALE must be 'linear' or 'log'")
         self.files: dict[str, str] = dict(getattr(m, "FILES", {}) or {})
         self._validate = getattr(m, "validate", None)
         self._test = getattr(m, "test", None)

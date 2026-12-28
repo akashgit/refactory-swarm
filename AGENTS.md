@@ -56,6 +56,7 @@ uv run pytest -q        # no model calls; must pass
    | `score(output)` | one of the two | The framework runs the candidate's `main()` in a subprocess and passes you the dict it returns. |
    | `evaluate(program)` | one of the two | You get the program's source and grade it however you need (tests, timing). It runs in the swarm's own process: run candidate code in a subprocess with a timeout yourself. Sync or async. |
    | `NAME`, `TIMEOUT_S`, `BEST` | no | Name (default: file name); seconds per candidate (default 60); a best known score shown to agents. |
+| `SCALE` | no | `"linear"` (default) or `"log"`: how analysis scripts measure progress toward `BEST`. Use `"log"` for multiplicative scores such as speedups. |
    | `FILES` | no | `{filename: text}`, placed next to `program.py` when it runs and in each agent's scratch directory. |
    | `validate(program)`, `test(program)` | no | Hidden graders. `validate` picks the final answer among the top candidates (guards against overfitting the visible score); `test` is only reported. |
 

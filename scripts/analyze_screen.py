@@ -24,6 +24,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from swarm.problem import get_problem
+from swarm.problems.kit import gap_closure
 
 FIRST_MAX, CLIMB_MIN = 0.70, 0.10
 
@@ -64,7 +65,8 @@ def main() -> None:
         if best is None or best == seed_v:
             print(f"{name:22} no usable BEST; skipped")
             continue
-        g = lambda x, s=seed_v: (x - s) / (best - s)
+        scale = getattr(prob, "scale", "linear")
+        g = lambda x, s=seed_v: gap_closure(x, s, best, scale)
         first = builds(rs[("bon", 0)]) if ("bon", 0) in rs else []
         valid_first = [x for x in first if x is not None]
         flats = [summ[k] for k in sorted(summ) if k[0] == "flat"]
