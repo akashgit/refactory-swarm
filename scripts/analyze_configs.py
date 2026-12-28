@@ -11,6 +11,8 @@ usage: python3 scripts/analyze_configs.py [--prefix cfg] [--problem c2] RUNS_ROO
 
 import itertools
 import json
+import math
+import random
 import re
 import statistics
 import sys
@@ -19,18 +21,22 @@ from pathlib import Path
 STAGES = ("research", "strategize", "build", "review")
 
 
-def perm_p(a, b):
-    """Exact P(mean(A) - mean(B) >= observed) over all splits of the pooled runs."""
+def perm_p(a, b, max_exact=200_000, samples=200_000):
+    """P(mean(A) - mean(B) >= observed) over splits of the pooled runs: exact when there are at
+    most max_exact splits, otherwise a seeded Monte Carlo estimate from `samples` random splits.
+    Since sum(A) + sum(B) is fixed, comparing sum(A) is equivalent to comparing the difference."""
     pooled, k = a + b, len(a)
-    obs = statistics.mean(a) - statistics.mean(b)
-    hits = total = 0
-    for idx in itertools.combinations(range(len(pooled)), k):
-        s = set(idx)
-        x = [pooled[i] for i in s]
-        y = [pooled[i] for i in range(len(pooled)) if i not in s]
-        total += 1
-        hits += statistics.mean(x) - statistics.mean(y) >= obs - 1e-12
-    return hits / total
+    obs = sum(a) - 1e-12
+    if math.comb(len(pooled), k) <= max_exact:
+        splits = itertools.combinations(pooled, k)
+        hits = total = 0
+        for x in splits:
+            total += 1
+            hits += sum(x) >= obs
+        return hits / total
+    rng = random.Random(0)
+    hits = sum(sum(rng.sample(pooled, k)) >= obs for _ in range(samples))
+    return (hits + 1) / (samples + 1)
 
 
 PREFIX, PROBLEM = "cfg", "c2"

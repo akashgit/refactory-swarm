@@ -1,18 +1,15 @@
-# Status / how to resume (updated 2026-12-28, 03:05 UTC)
+# Status / how to resume (updated 2026-12-28, 20:45 UTC)
 
 **Repo is public:** https://github.com/akashgit/refactory-swarm.
 
-**Done:** all-configurations test (36 Haiku runs on C2, results in RESULTS.md top section):
-every iterating layout ≈ flat; flat-adaptive best (not yet significant); fewer builds hurts;
-best-of-n last; single 6× slower.
+**Done, nothing running.** All-configurations test (36 Haiku runs on C2) and the adaptive
+allocation check (24 runs, C2 + C1) are written up at the top of RESULTS.md. Outcome: flat with
+`rules` allocation stays the recommended default; adaptive allocation measured no gain; every
+iterating multi-agent layout ≈ flat; best-of-n last; single much slower. All runs are copied to
+`runs/` on the Mac (not tracked). The remote CPU workspace is stopped and the ADC credential
+copied to it is deleted.
 
-**Running (launched 03:01 UTC, ~2.5 h):** `scripts/adaptive_check.sh` on the remote CPU
-workspace (`~/rsw`): flat vs flat-adaptive, C2 seeds 14–19 and C1 seeds 0–5 (24 runs, ~$19),
-then re-evaluation of them plus the 18 earlier C1 finals (re-scoring bug fixed). Done when
-`runs/adp.done` exists. ADC credential in RAM on the workspace, backstop deletes it ~09:00 UTC;
-delete it and stop the workspace when done. Then: decide the default allocation, write up, push.
-
-**Spend:** ≈ $986 + ~$19 tonight ≈ $1005 of the $1200 cap.
+**Spend:** ≈ $1005 of the $1200 cap.
 
 ## Iteration 2 summary (2026-12-26)
 

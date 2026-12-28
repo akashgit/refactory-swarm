@@ -63,7 +63,7 @@ one shared board did as well or better; they are kept for problems where diversi
 |---|---|
 | `rules` (default) | research once, keep two strategies open, review about one strong candidate per three builds, otherwise build |
 | `fixed` | target shares of tasks, e.g. `shares = { research = 0.05, strategize = 0.15, build = 0.55, review = 0.25 }`; each free agent takes the feasible stage furthest below its share |
-| `adaptive` | one up-front model call rates how much this problem needs each stage (0–3) and sets starting shares; during the run, research and strategy get more agents while the board is stalled, review gets more while builds keep failing (build never drops below 40%) |
+| `adaptive` | one up-front model call rates how much this problem needs each stage (0–3) and sets starting shares; during the run, research and strategy get more agents while the board is stalled, review gets more while builds keep failing (build never drops below 40%). Measured no better than `rules` on C2 and C1 (RESULTS.md) |
 
 Per-stage models and effort: `[models] review = "claude-opus-5-5"`, `[effort] build = "high"`
 (or `--route review=... --effort build=...`), e.g. a cheap builder with a stronger reviewer.

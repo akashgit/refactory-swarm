@@ -1,8 +1,44 @@
 # Swarm Refactory: results
 
-- **Iteration 2** (2026-12-25/26): this section. 33 new C2 runs and 5 screened problems,
+- **Adaptive allocation check** and **all configurations** (2026-12-28): top two sections. 60 Haiku
+  runs, ≈ $48.
+- **Iteration 3** (2026-12-27): Haiku, flat vs single and best-of-n on C2 and C1, $41.69.
+- **Iteration 2** (2026-12-25/26): 33 new C2 runs and 5 screened problems,
   ≈ $915 of model spend at list prices.
 - **Night 1** (2026-12-24/25): below. 31 runs, ≈ $528.
+
+# Adaptive allocation check (2026-12-28)
+
+`scripts/adaptive_check.sh`: flat vs flat-adaptive, 6 more seeds each on C2 (seeds 14–19) and on
+C1 (seeds 0–5), Claude Haiku 5.5, $0.80 per run, 24 runs, $19.12. The 18 earlier C1 finals
+(iteration 3) were re-scored too, now that the re-scoring bug is fixed. Analyses:
+`runs/adp.analysis.c2.txt`, `runs/adp.analysis.c1.txt` (`scripts/analyze_configs.py`; its
+permutation test is now exact up to 200k splits and Monte Carlo with 200k samples above that).
+
+| problem | config | n | mean | sd | vs flat |
+|---|---|---|---|---|---|
+| C2 | flat | 16 | 0.9803 | 0.0042 | |
+| C2 | flat-adaptive | 10 | 0.9804 | 0.0056 | +0.0001, p = 0.49 |
+| C1 | flat | 12 | 0.9995 | 0.0003 | |
+| C1 | flat-adaptive | 6 | 0.9994 | 0.0003 | −0.0001, p = 0.63 |
+
+- **Adaptive allocation gives no gain.** Its +0.0027 lead on C2 at n=4 was noise: the six new
+  adaptive runs averaged 0.9784 and the six new flat runs 0.9799. On C1 the two are tied.
+- **The up-front assessment does not tell problems apart.** All 16 flat-adaptive runs, on both
+  problems, rated research 2, strategy 2, build 3, review 2, so every adaptive run started from the
+  same shares. Mid-run adjustments (stall, invalid builds) did not change the outcome either.
+- **Decision: `rules` stays the default.** `adaptive` stays as an option (one extra cheap call),
+  with no measured benefit so far.
+- **Updated C2 ranking** (all configurations): swarm-lessons 0.9814 (n=4), flat-adaptive 0.9804
+  (10), swarm-adaptive 0.9803 (4), flat 0.9803 (16), islands 0.9799 (4), swarm 0.9787 (4),
+  single 0.9767 (10), flat-fixed 0.9759 (4), best-of-n 0.9695 (10). Every iterating
+  multi-agent layout is within ±0.0016 of flat (all p > 0.26). Flat > single (+0.0036,
+  p = 0.06) at a sixth of the wall time; flat > best-of-n (p < 0.001).
+- **C1, re-scored:** flat 0.9995 (n=12) > best-of-n 0.9987 (6, p < 0.001). Single is effectively
+  tied with flat on C1. Its re-scored mean is 0.8328 only because the final program of
+  `h-main-c1-single-s5` (0.9995 in the run) times out at 75 s in all three re-scoring reps; with
+  the in-run score, single is 0.9993 (flat − single +0.0002, p = 0.20). Single takes 4.2 h of
+  wall time against 0.8 h for flat.
 
 # All configurations on one problem (2026-12-28)
 
@@ -24,15 +60,14 @@ iteration-3 runs each (same problem, model and budget). Re-evaluated finals:
 
 - **Every iterating multi-agent layout lands within ±0.002 of flat**; none separates from it
   (all p > 0.25). Layout matters much less than "agents iterate on shared work".
-- **Adaptive allocation is the best configuration so far** (+0.0027 over flat, p = 0.15 at n=4),
-  not yet significant. In every adaptive run Haiku rated C2 research 2, strategy 2, build 3,
+- **Adaptive allocation looked best here** (+0.0027 over flat, p = 0.15 at n=4); the follow-up
+  above shows that was noise. In every adaptive run Haiku rated C2 research 2, strategy 2, build 3,
   review 2, which kept builds at ~72% of tasks and cut reviews to ~10%.
 - **Taking agents off building hurts**: fixed shares with 55% build are below flat (−0.0046,
   p = 0.06).
 - Flat > single again (pooled n=10 each, +0.0039, p = 0.08) at a sixth of the wall time;
   best-of-n is last (flat > best-of-n, p < 0.001).
-- Follow-up running (`scripts/adaptive_check.sh`): flat vs flat-adaptive, 6 more seeds on C2 and 6
-  on C1, to decide whether adaptive becomes the default.
+- Follow-up: see the adaptive allocation check above.
 
 # Iteration 3 (2026-12-27): the design holds on a second problem and a cheaper model
 
