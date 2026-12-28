@@ -1,11 +1,89 @@
 # Swarm Refactory: results
 
-- **Adaptive allocation check** and **all configurations** (2026-12-28): top two sections. 60 Haiku
+- **Re-assessment** (2026-12-28): top section, supersedes the conclusions below.
+- **Adaptive allocation check** and **all configurations** (2026-12-28): next two sections. 60 Haiku
   runs, ≈ $48.
 - **Iteration 3** (2026-12-27): Haiku, flat vs single and best-of-n on C2 and C1, $41.69.
 - **Iteration 2** (2026-12-25/26): 33 new C2 runs and 5 screened problems,
   ≈ $915 of model spend at list prices.
 - **Night 1** (2026-12-24/25): below. 31 runs, ≈ $528.
+
+# Re-assessment: what the evidence supports (2026-12-28)
+
+This section supersedes the conclusions in every section below. Those sections are kept as the
+experiment log, but several of their headline claims overstate the evidence.
+
+## What was tested
+
+About 200 runs and ≈ $1005 of model spend over four rounds: night 1 (Opus 5.5, $25 per run, 4
+problems), iteration 2 (Opus, $25, C2 plus 5 screened problems), iteration 3 (Haiku 5.5, $0.80, C2,
+C1, Heilbronn plus a 6-problem screen), then all nine configurations and an adaptive-allocation
+check (Haiku, $0.80, C2 and C1).
+
+## Why the evidence is weak
+
+1. **One discriminating problem.** Of nine problems, only C2 (second autocorrelation constant)
+   separated configurations.
+   - C1, C3, Erdős and circle packing are near saturation: the first build reaches ≥ 0.9987 of the
+     best known value.
+   - Every arm reaches the optimum on Heilbronn.
+   - Merit factor has floor = ceiling.
+   - On Java build, every arm passes the visible tests and generalises equally.
+
+   All separating evidence is from one numerical optimisation problem, where builds are about 70% of
+   tasks. Research, strategy and review, the stages Refactory adds, barely matter there.
+2. **Little headroom, even on C2.** The best candidate from a run's first build task already scores a
+   median 0.939 of the best known value (n=66 Haiku runs). Finals land at 0.97–0.99. Configurations
+   compete over the last few points.
+3. **Too few runs for the effects that turned up.**
+   - Run-to-run spread within a configuration on Haiku C2 is 0.0056 (pooled sd).
+   - Smallest difference detectable at 80% power, 5% two-sided:
+     - n=4 vs 16: 0.0087.
+     - n=10 vs 16: 0.0063.
+     - n=6 vs 6: 0.0090.
+   - Observed differences between iterating configurations: ≤ 0.002.
+   - Detecting 0.002 needs about 120 runs per configuration; detecting 0.003 needs about 55.
+4. **Many uncorrected comparisons.**
+   - The all-configurations analysis alone ran 32 one-sided tests (8 configurations × 2 references
+     × 2 directions). About 1.6 would come out at p < 0.05 by chance.
+   - Pooling choices were made after seeing data. Iteration 2's "parallel" group of four arms is
+     one example.
+5. **Optional stopping in both directions.**
+   - "Adaptive is best so far" was a call at n=4 that the data could not support.
+   - "Adaptive's lead was noise" was a call at n=10 that the data could not support either.
+   - The honest statement is that no difference was detected and the test could not have detected
+     one this small.
+6. **Problem-specific mechanism tests.** The adaptive policy's up-front assessment rated both
+   problems identically (research 2, strategy 2, build 3, review 2: all 16 flat-adaptive runs and 3 of 4
+   swarm-adaptive). C1 and C2 are the same kind of problem, so the policy was never tested on
+   problems whose stage needs differ.
+
+## Claim by claim
+
+| claim made earlier | status | why |
+|---|---|---|
+| Iterating agents beat best-of-N at equal dollars | **supported** | Haiku C2 −0.0108 (n=10 vs 16, p < 0.001); Haiku C1 −0.0008 (6 vs 12, p < 0.001); Opus C2 −0.0068 (3 vs 6, p = 0.05). Same direction in every round. Expected rather than surprising: iterating on feedback beats one-shot sampling. |
+| Parallel agents finish in ~1/5 of single's wall time | **supported** | 0.7–0.8 h vs 3.8–4.2 h at $0.80; 1.0 h vs 3.8 h at $25. A design property more than a finding. |
+| Flat beats a single agent on quality (pooled p = 0.004) | **not established** | Per problem: Opus C2 +0.0050 (p = 0.03), Haiku C2 +0.0036 (p = 0.06), C1 tie once one single run's re-scoring timeout is accounted for. The pooled test standardised differences by sd, which turns C1's ±0.0003 at the ceiling into "sd units". Night 1 (n=1) went the other way. Direction on C2 is consistent; magnitude and generality are unknown. |
+| Layout does not matter (flat ≈ islands ≈ swarm) | **not established** | No difference detected, but the detectable difference was 0.006–0.009 and the observed ones ≤ 0.002. One problem. |
+| Fewer builds hurts (flat-fixed −0.0046, p = 0.06) | **not established** | One configuration, n=4, one of 32 uncorrected tests. |
+| Adaptive allocation: "best so far", then "no gain" | **not established either way** | Underpowered, and the assessment never varied across the problems tried. |
+| Haiku is good enough for the swarm to beat a single agent | **not established** | Haiku C2 flat vs single p = 0.06–0.09. Haiku runs the whole loop at ~1/50 of Opus's cost, which is the defensible part. |
+| Single wins at small budgets | **descriptive only** | Matched-spend curves from in-run scores; consistent across rounds, not tested formally. |
+| Shipping code between islands is harmful (night 1) | **not established** | n=2–3, p = 0.11, not reproduced as a clear effect in iteration 2. |
+
+## What would make the comparison trustworthy
+
+1. **A benchmark suite with headroom**: 6–10 problems where a first attempt is far from the best
+   known value and budgeted search still climbs. Include software tasks with hidden tests, since that
+   is what Refactory is for and where non-build stages should matter.
+2. **One pre-stated primary comparison** per round, with the run count set from a power estimate
+   (at C2's spread, ~55 runs per arm for 0.003). With Haiku at $0.80 that is ~$45 per arm per
+   problem in model spend; the binding cost is CPU time for graded programs.
+3. **Effect sizes with confidence intervals**, on a scale that reflects headroom (e.g. share of
+   the gap between first build and best known closed), not raw score near 1.0.
+4. **Multiplicity correction** across secondary comparisons, and no pooling decided after seeing
+   the data.
 
 # Adaptive allocation check (2026-12-28)
 
@@ -22,13 +100,13 @@ permutation test is now exact up to 200k splits and Monte Carlo with 200k sample
 | C1 | flat | 12 | 0.9995 | 0.0003 | |
 | C1 | flat-adaptive | 6 | 0.9994 | 0.0003 | −0.0001, p = 0.63 |
 
-- **Adaptive allocation gives no gain.** Its +0.0027 lead on C2 at n=4 was noise: the six new
+- **No difference detected** (see the re-assessment: this test could only detect ≈ 0.006). Its
+  +0.0027 lead on C2 at n=4 did not hold up: the six new
   adaptive runs averaged 0.9784 and the six new flat runs 0.9799. On C1 the two are tied.
 - **The up-front assessment does not tell problems apart.** All 16 flat-adaptive runs, on both
   problems, rated research 2, strategy 2, build 3, review 2, so every adaptive run started from the
   same shares. Mid-run adjustments (stall, invalid builds) did not change the outcome either.
-- **Decision: `rules` stays the default.** `adaptive` stays as an option (one extra cheap call),
-  with no measured benefit so far.
+- `rules` stays the default because it is simpler, not because adaptive was shown to be worse.
 - **Updated C2 ranking** (all configurations): swarm-lessons 0.9814 (n=4), flat-adaptive 0.9804
   (10), swarm-adaptive 0.9803 (4), flat 0.9803 (16), islands 0.9799 (4), swarm 0.9787 (4),
   single 0.9767 (10), flat-fixed 0.9759 (4), best-of-n 0.9695 (10). Every iterating
@@ -61,7 +139,7 @@ iteration-3 runs each (same problem, model and budget). Re-evaluated finals:
 - **Every iterating multi-agent layout lands within ±0.002 of flat**; none separates from it
   (all p > 0.25). Layout matters much less than "agents iterate on shared work".
 - **Adaptive allocation looked best here** (+0.0027 over flat, p = 0.15 at n=4); the follow-up
-  above shows that was noise. In every adaptive run Haiku rated C2 research 2, strategy 2, build 3,
+  above did not confirm it. In every adaptive run Haiku rated C2 research 2, strategy 2, build 3,
   review 2, which kept builds at ~72% of tasks and cut reviews to ~10%.
 - **Taking agents off building hurts**: fixed shares with 55% build are below flat (−0.0046,
   p = 0.06).
@@ -72,6 +150,8 @@ iteration-3 runs each (same problem, model and budget). Re-evaluated finals:
 # Iteration 3 (2026-12-27): the design holds on a second problem and a cheaper model
 
 ## TL;DR
+
+*Superseded: see the re-assessment at the top. Items 1, 2 and 5 overstate the evidence.*
 
 1. **Recommended design: flat.** One shared board, 6 identical agents running the Refactory task
    loop (research, strategize, build, review) in parallel, code scheduler, build-mode bandit. No
@@ -134,6 +214,9 @@ in one interleaved session. Each final was evaluated 3 times, once on each of th
 pairs (`runs/c2-final.reeval.json`, `runs/c2-final.analysis.txt`). Score = C2 / 0.96359.
 
 ## TL;DR
+
+*Superseded: see the re-assessment at the top. Item 1 pools arms chosen after seeing the data and
+is uncorrected for the other comparisons; item 2 is "no difference detected", not "no difference".*
 
 1. **Parallel iteration beats a single agent at equal dollars, in about a quarter of the time.**
    The four parallel arms that iterate (flat, islands, nomig, flatcum) average 0.9869 over n=21.

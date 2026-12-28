@@ -2,10 +2,15 @@
 
 **Repo is public:** https://github.com/akashgit/refactory-swarm.
 
+**Current assessment:** RESULTS.md top section. The framework works; the comparison between
+configurations rests on one problem with little headroom and too few runs per configuration, so
+only "iterating beats best-of-N" and "parallel is ~5× faster" are supported. Next step, if
+continued: a benchmark suite with headroom and power-planned run counts (RESULTS.md, last part of
+the re-assessment).
+
 **Done, nothing running.** All-configurations test (36 Haiku runs on C2) and the adaptive
-allocation check (24 runs, C2 + C1) are written up at the top of RESULTS.md. Outcome: flat with
-`rules` allocation stays the recommended default; adaptive allocation measured no gain; every
-iterating multi-agent layout ≈ flat; best-of-n last; single much slower. All runs are copied to
+allocation check (24 runs, C2 + C1) are written up at the top of RESULTS.md. `flat` with `rules` allocation
+is the default as the simplest option, not a proven winner. All runs are copied to
 `runs/` on the Mac (not tracked). The remote CPU workspace is stopped and the ADC credential
 copied to it is deleted.
 

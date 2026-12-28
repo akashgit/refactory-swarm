@@ -5,11 +5,12 @@ identical agents works a problem through Refactory's stages (research, strategiz
 The stages are task types any agent can take, not specialist agents. How the agents are arranged
 and how their time is split across stages are both configurable.
 
-Results so far (`RESULTS.md`): **one shared board ("flat") beat a single agent at equal dollars
-on every problem where the configurations could separate** (pooled over Opus and Haiku runs,
-p = 0.004), **beat best-of-N clearly** (p < 0.0001), and finished in about a fifth of the wall
-time. It is the default. The other layouts stay available because one benchmark family is not
-proof that flat always wins.
+**Status: research prototype, early evidence.** The framework works end to end and every
+configuration below runs. The evidence about *which* configuration is best is weak (see
+[What the experiments do and do not show](#what-the-experiments-do-and-do-not-show)): about 200
+runs, but only one problem (C2) on which configurations could separate at all, and too few runs
+per configuration to detect differences of the size that turned up. `flat` is the default because
+it is the simplest layout that iterates, not because it was shown to beat the others.
 
 ## Quick start
 
@@ -45,17 +46,18 @@ with their lineage, and reviews, all visible to every agent on it.
 
 ### Layouts (how agents are arranged)
 
-| layout | what it is | evidence |
+| layout | what it is | evidence so far (C2 only) |
 |---|---|---|
-| `flat` (default) | all agents share one board | best on every separating problem |
-| `islands` | agents split into isolated groups, each with its own board and angle of attack | ≈ flat on Opus C2 |
-| `swarm` | islands + a coordinator: distils lessons, passes them (and optionally each group's best result) to the next group, moves agents to the improving group, restarts stalled groups | ≈ flat or slightly below |
-| `single` | one agent does every stage itself | wins at small budgets and on easy ceilings; loses at full budget |
-| `best-of-n` | independent one-shot solutions, keep the best (baseline) | worst everywhere iteration matters |
+| `flat` (default) | all agents share one board | the reference; simplest layout that iterates |
+| `islands` | agents split into isolated groups, each with its own board and angle of attack | no difference from flat detected (tests could only detect large ones) |
+| `swarm` | islands + a coordinator: distils lessons, passes them (and optionally each group's best result) to the next group, moves agents to the improving group, restarts stalled groups | no difference from flat detected (same caveat) |
+| `single` | one agent does every stage itself | similar final quality, about 5× the wall time; ahead early in a run, slightly behind at the end (not significant) |
+| `best-of-n` | independent one-shot solutions, keep the best (baseline) | clearly worst: the one robust result |
 
 Islands and the swarm coordinator come from evolutionary search (island models keep
-sub-populations diverse so the whole team does not converge on one idea). On the problems tested,
-one shared board did as well or better; they are kept for problems where diversity matters more.
+sub-populations diverse so the whole team does not converge on one idea). They have only been
+tested on one problem, where a single shared board did about as well; whether they help where
+diversity matters more is open.
 
 ### Stage allocation (how agent time is split across stages)
 
@@ -63,22 +65,56 @@ one shared board did as well or better; they are kept for problems where diversi
 |---|---|
 | `rules` (default) | research once, keep two strategies open, review about one strong candidate per three builds, otherwise build |
 | `fixed` | target shares of tasks, e.g. `shares = { research = 0.05, strategize = 0.15, build = 0.55, review = 0.25 }`; each free agent takes the feasible stage furthest below its share |
-| `adaptive` | one up-front model call rates how much this problem needs each stage (0–3) and sets starting shares; during the run, research and strategy get more agents while the board is stalled, review gets more while builds keep failing (build never drops below 40%). Measured no better than `rules` on C2 and C1 (RESULTS.md) |
+| `adaptive` | one up-front model call rates how much this problem needs each stage (0–3) and sets starting shares; during the run, research and strategy get more agents while the board is stalled, review gets more while builds keep failing (build never drops below 40%). Untested where it should matter: on the two (similar) problems tried, the up-front call gave the same ratings every time, and no difference from `rules` was detected |
 
 Per-stage models and effort: `[models] review = "claude-opus-5-5"`, `[effort] build = "high"`
 (or `--route review=... --effort build=...`), e.g. a cheap builder with a stronger reviewer.
 
 ### Example configurations
 
-`examples/` has one file per configuration tested in `RESULTS.md`: `single`, `flat`,
+`examples/` has one file per configuration run in `RESULTS.md`: `single`, `flat`,
 `flat-adaptive`, `flat-fixed`, `islands`, `swarm`, `swarm-lessons`, `swarm-adaptive`,
 `best-of-n` (C2, Haiku, $0.80).
+
+## What the experiments do and do not show
+
+Details and numbers: `RESULTS.md` (top section is the current assessment).
+
+**What holds up**
+- The system runs end to end with Claude Opus 5.5 and Claude Haiku 5.5, under a dollar budget.
+  Everything except building costs about 10% of spend.
+- Agents that iterate on shared work beat independent one-shot attempts (`best-of-n`) at equal
+  dollars. This held on both problems with any headroom (C2 with both models, C1 with Haiku), by
+  about 1.5–2.5 run-to-run standard deviations.
+- Several agents in parallel reach about the same quality as one agent in about a fifth of the
+  wall time.
+
+**What is not established**
+- That any layout (`flat`, `islands`, `swarm`) or stage-allocation policy beats another.
+  Differences seen were ≤ 0.002 of the best-known score. With 4–16 runs per configuration and
+  run-to-run spread ≈ 0.0056, the tests could only detect differences of ≈ 0.006–0.009.
+  Detecting 0.002 would take about 120 runs per configuration.
+- That parallel agents beat a single agent on quality. Point estimates favour parallel on C2
+  (+0.004, both models), but individual tests are p ≈ 0.03–0.09 with no correction for the many
+  comparisons made, and the first night (n=1) went the other way.
+- Anything beyond one problem type. Nine problems were tried. Eight could not separate
+  configurations: the first build was already near the best known value, every arm reached the
+  optimum, or (Java build) every arm passed the visible tests and generalised equally. All the
+  separating evidence comes from C2, a numerical optimisation problem where builds are about 70% of
+  the work. Refactory's own target, software tasks where research, strategy and review should
+  matter more, is untested.
+- Behaviour at other budgets and team sizes. Haiku runs used $0.80 and 6 agents, Opus runs $25.
+
+**What it would take**: a benchmark suite of several problems with real headroom (including
+software tasks with hidden tests), the comparison and run counts fixed in advance from a power
+estimate, effect sizes with confidence intervals, and correction for multiple comparisons.
 
 ## Models and cost
 
 The Claude API by default; Google Vertex AI when `ANTHROPIC_VERTEX_PROJECT_ID` is set
 (`src/swarm/llm.py`). Experiments used `claude-opus-5-5` (default) and `claude-haiku-5-5`
-(~1/50 of Opus's cost per candidate, and good enough for the swarm to beat a single agent).
+(~1/50 of Opus's cost per candidate; it runs the whole loop, but a $0.80 Haiku run ends below a
+$25 Opus run).
 Refusals fall back to `claude-opus-4-8` through the SDK's client-side fallback middleware. Dollar
 figures use Anthropic list prices as an estimate; the budget is enforced with per-task
 reservations.
