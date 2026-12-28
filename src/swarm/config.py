@@ -20,7 +20,7 @@ from .stages import ALLOCATIONS, DEFAULT_SHARES, STAGES
 
 LAYOUT_HELP = {
     "single": "one agent works through every stage itself",
-    "flat": "all agents share one board (recommended default)",
+    "flat": "all agents share one board (default: the simplest layout that iterates)",
     "islands": "agents split into isolated groups, each with its own board and angle of attack",
     "swarm": "islands plus a coordinator that shares lessons between groups, moves agents to the "
              "group that is improving and restarts stalled groups",
@@ -66,6 +66,12 @@ def load_file(path: str | Path) -> dict[str, Any]:
                 spec[SCHEMA[key][sub]] = v
         else:
             raise _unknown(key, list(SCHEMA[""]) + list(SCHEMA)[1:] + list(TABLES), path.__str__())
+    # A relative problem file is looked up next to the config first, then in the current directory.
+    prob = spec.get("problem")
+    if isinstance(prob, str) and prob.endswith(".py") and not Path(prob).is_absolute():
+        beside = Path(path).parent / prob
+        if beside.exists() and not Path(prob).exists():
+            spec["problem"] = str(beside)
     return spec
 
 
@@ -185,7 +191,7 @@ TEMPLATE = """\
 # Swarm Refactory configuration. Run with:  swarm run --config {name}
 # Any flag on the command line overrides the file, e.g. --budget 2 --layout islands --dry-run
 
-problem = "c2"                  # see `swarm problems`
+problem = "c2"                  # `swarm problems`, or your own file: "my_problem.py"
 budget = 0.80                   # dollars for the whole run
 model = "claude-haiku-5-5"      # or claude-opus-5-5 (default if omitted)
 seed = 0
@@ -193,7 +199,7 @@ seed = 0
 [team]
 layout = "{layout}"
 #   single     one agent works through every stage itself
-#   flat       all agents share one board (recommended: won every comparison so far)
+#   flat       all agents share one board (default; no layout has been shown to beat it)
 #   islands    isolated groups, each with its own board and angle of attack
 #   swarm      islands + a coordinator that shares lessons and restarts stalled groups
 #   best-of-n  independent one-shot solutions, keep the best (baseline)

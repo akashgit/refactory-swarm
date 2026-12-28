@@ -62,7 +62,7 @@ check (Haiku, $0.80, C2 and C1).
 
 | claim made earlier | status | why |
 |---|---|---|
-| Iterating agents beat best-of-N at equal dollars | **supported** | Haiku C2 −0.0108 (n=10 vs 16, p < 0.001); Haiku C1 −0.0008 (6 vs 12, p < 0.001); Opus C2 −0.0068 (3 vs 6, p = 0.05). Same direction in every round. Expected rather than surprising: iterating on feedback beats one-shot sampling. |
+| Iterating agents beat best-of-N at equal dollars | **supported** | Haiku C2 −0.0108 (n=10 vs 16, p < 0.001); Haiku C1 −0.0008 (6 vs 12, p < 0.001); Opus C2 −0.0068 (3 vs 6, p = 0.05). Same direction in every round. Expected rather than surprising: iterating on shared feedback beats independent attempts. |
 | Parallel agents finish in ~1/5 of single's wall time | **supported** | 0.7–0.8 h vs 3.8–4.2 h at $0.80; 1.0 h vs 3.8 h at $25. A design property more than a finding. |
 | Flat beats a single agent on quality (pooled p = 0.004) | **not established** | Per problem: Opus C2 +0.0050 (p = 0.03), Haiku C2 +0.0036 (p = 0.06), C1 tie once one single run's re-scoring timeout is accounted for. The pooled test standardised differences by sd, which turns C1's ±0.0003 at the ceiling into "sd units". Night 1 (n=1) went the other way. Direction on C2 is consistent; magnitude and generality are unknown. |
 | Layout does not matter (flat ≈ islands ≈ swarm) | **not established** | No difference detected, but the detectable difference was 0.006–0.009 and the observed ones ≤ 0.002. One problem. |

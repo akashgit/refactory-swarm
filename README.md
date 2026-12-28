@@ -12,23 +12,70 @@ runs, but only one problem (C2) on which configurations could separate at all, a
 per configuration to detect differences of the size that turned up. `flat` is the default because
 it is the simplest layout that iterates, not because it was shown to beat the others.
 
+## Use it with a coding agent
+
+Point your coding agent (Claude Code, Codex, Cursor, ...) at this repo. Everything it needs is
+in [`AGENTS.md`](AGENTS.md): setup, how to write a problem file, cost and safety rules, the
+configuration reference, and how to read the outputs. For example:
+
+> Clone https://github.com/akashgit/refactory-swarm, read AGENTS.md, and use it to improve
+> `<your problem>`. Write the problem file, check it, show me the dry run, and keep the budget
+> under $1 with Haiku.
+
 ## Quick start
 
 ```bash
+git clone https://github.com/akashgit/refactory-swarm && cd refactory-swarm
 uv sync
 ant auth login            # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
                           # (Vertex AI instead: set ANTHROPIC_VERTEX_PROJECT_ID and run
                           #  gcloud auth application-default login)
 
-uv run swarm init > swarm.toml                  # commented template
-uv run swarm run --config swarm.toml --dry-run  # what will run, in plain words
-uv run swarm run --config swarm.toml            # run it (~$0.80 with Haiku)
+uv run swarm init problem > my_problem.py      # template: statement, seed program, grader
+uv run swarm check my_problem.py               # grades the seed, no model calls
+uv run swarm run --problem my_problem.py --budget 1 --model claude-haiku-5-5 --dry-run
+uv run swarm run --problem my_problem.py --budget 1 --model claude-haiku-5-5
+# best program: runs/<name>/final_program.py
 ```
 
-Or with flags only: `uv run swarm run --problem c2 --budget 0.8 --model claude-haiku-5-5`.
-Flags override the file, so one file can drive many runs:
-`swarm run --config examples/swarm.toml --seed 3 --agents 9`. `swarm problems` lists problems;
-`swarm run --help` lists every option.
+Or install the command once: `uv tool install git+https://github.com/akashgit/refactory-swarm`,
+then run `swarm ...` anywhere. `--budget` is required for real runs and is a hard cap. `--mock`
+runs the whole pipeline with no model calls.
+
+Other entry points:
+- `swarm problems` lists built-in problems.
+- `swarm init > swarm.toml` writes a commented run config.
+- `swarm run --config examples/flat.toml` runs a saved config. Flags override the file, so one file
+  can drive many runs (`--seed 3 --agents 9`).
+- `swarm run --help` lists every option.
+
+### Your own problem
+
+A problem file is a plain Python module with a statement, a seed program and a grader:
+
+```python
+BRIEF = """Place 30 points in the unit square to maximise the smallest pairwise distance.
+main() returns {"points": [[x, y], ...]}. Score: the smallest distance (higher is better)."""
+SEED = """def main():
+    return {"points": [[i / 29, (i * 7 % 30) / 29] for i in range(30)]}
+"""
+
+def score(output):            # gets the dict main() returned; or define evaluate(program_source)
+    pts = output["points"]
+    if len(pts) != 30 or any(not (0 <= v <= 1) for p in pts for v in p):
+        return None, "need 30 points inside the unit square"
+    return min(((a[0]-b[0])**2 + (a[1]-b[1])**2) ** 0.5 for i, a in enumerate(pts) for b in pts[i+1:])
+```
+
+Optional fields include `FILES` (input data), `TIMEOUT_S`, `BEST`, and the hidden graders
+`validate`/`test`; see [`AGENTS.md`](AGENTS.md). Worked examples:
+[`examples/problems/tsp.py`](examples/problems/tsp.py) (a `score` grader, with input data passed in
+through `FILES`) and [`examples/problems/compress.py`](examples/problems/compress.py) (an `evaluate`
+grader that runs candidates in separate processes so they cannot cheat).
+
+**Safety:** candidate programs are model-written code run on your machine, in a subprocess with a
+timeout and a CPU-time limit. There is no network or filesystem isolation, so use a container or
+VM if that matters.
 
 ## How it works
 
@@ -52,7 +99,7 @@ with their lineage, and reviews, all visible to every agent on it.
 | `islands` | agents split into isolated groups, each with its own board and angle of attack | no difference from flat detected (tests could only detect large ones) |
 | `swarm` | islands + a coordinator: distils lessons, passes them (and optionally each group's best result) to the next group, moves agents to the improving group, restarts stalled groups | no difference from flat detected (same caveat) |
 | `single` | one agent does every stage itself | similar final quality, about 5× the wall time; ahead early in a run, slightly behind at the end (not significant) |
-| `best-of-n` | independent one-shot solutions, keep the best (baseline) | clearly worst: the one robust result |
+| `best-of-n` | independent attempts that share nothing, keep the best (baseline) | clearly worst: the one robust result |
 
 Islands and the swarm coordinator come from evolutionary search (island models keep
 sub-populations diverse so the whole team does not converge on one idea). They have only been
@@ -74,7 +121,8 @@ Per-stage models and effort: `[models] review = "claude-opus-5-5"`, `[effort] bu
 
 `examples/` has one file per configuration run in `RESULTS.md`: `single`, `flat`,
 `flat-adaptive`, `flat-fixed`, `islands`, `swarm`, `swarm-lessons`, `swarm-adaptive`,
-`best-of-n` (C2, Haiku, $0.80).
+`best-of-n` (C2, Haiku, $0.80). It also has `tsp.toml` and `compress.toml`, which use the
+example problem files.
 
 ## What the experiments do and do not show
 
@@ -83,8 +131,8 @@ Details and numbers: `RESULTS.md` (top section is the current assessment).
 **What holds up**
 - The system runs end to end with Claude Opus 5.5 and Claude Haiku 5.5, under a dollar budget.
   Everything except building costs about 10% of spend.
-- Agents that iterate on shared work beat independent one-shot attempts (`best-of-n`) at equal
-  dollars. This held on both problems with any headroom (C2 with both models, C1 with Haiku), by
+- Agents that iterate on shared work beat independent attempts that share nothing (`best-of-n`)
+  at equal dollars. This held on both problems with any headroom (C2 with both models, C1 with Haiku), by
   about 1.5–2.5 run-to-run standard deviations.
 - Several agents in parallel reach about the same quality as one agent in about a fifth of the
   wall time.
@@ -139,6 +187,7 @@ time-bounded, so compare finals from different batches only after re-running the
 
 ```
 src/swarm/
+  cli.py         commands: init, check, run, problems, report, compare
   config.py      TOML / flag configuration, plain-language description, template
   engine.py      runs, workers, the swarm coordinator (framing, consolidation, ring migration,
                  agent reallocation, resets, holdout gate), layouts
@@ -149,13 +198,19 @@ src/swarm/
   agent.py       the one agent program: structured single calls and the build tool loop
   llm.py         Claude API / Vertex client (streaming, refusal fallback, cost accounting)
   budget.py      dollar/candidate budgets with reservations
-  problems/      math_tasks.py (c1, c2, c3, erdos, circle_packing, heilbronn, merit*),
-                 java_build/ (30 verified build trees in three splits)
-  report.py, cli.py, mock.py, sandbox.py, store.py
-examples/        one config per tested configuration
+  problem.py     the Problem protocol and lookup (built-in name or problem file)
+  problems/      custom.py (your own problem files), math_tasks.py (c1, c2, c3, erdos,
+                 circle_packing, heilbronn, merit*), java_build/ (30 verified build trees)
+  report.py, mock.py, sandbox.py, store.py
+examples/        one config per tested configuration; problems/ has example problem files
 scripts/         experiment queues and analyses behind RESULTS.md
 research/        dossiers on re:factory v1, Refactory v2, named works, swarm literature
 tests/           pytest suite (no model calls)
 ```
 
 Design and evidence: `PROPOSAL.md`, `research/00-synthesis.md`. Experiment log: `STATUS.md`.
+Guide for coding agents: `AGENTS.md`.
+
+## License
+
+MIT, see [`LICENSE`](LICENSE).

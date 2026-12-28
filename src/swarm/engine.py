@@ -117,7 +117,7 @@ class Run:
         self.cfg = cfg
         self.problem: Problem = get_problem(cfg.problem)
         stamp = time.strftime("%Y%m%d-%H%M%S")
-        name = cfg.name or f"{cfg.problem}-{cfg.arm}-{stamp}"
+        name = cfg.name or f"{self.problem.name}-{cfg.arm}-{stamp}"
         self.root = Path(cfg.out_root) / name
         self.root.mkdir(parents=True, exist_ok=True)
         self.store = RunStore(self.root)

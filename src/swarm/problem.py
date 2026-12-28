@@ -41,8 +41,12 @@ class Problem(Protocol):
 
 
 def get_problem(name: str) -> Problem:
+    """A built-in problem by name (`swarm problems`), or your own problem file (`*.py`)."""
     from .problems import math_tasks
+    from .problems.custom import FileProblem, is_problem_file
 
+    if is_problem_file(name):
+        return FileProblem(name)
     if name in math_tasks.PROBLEMS:
         return math_tasks.PROBLEMS[name]()
     if name in ("java_build", "java_build_hard", "java_build_mixed"):

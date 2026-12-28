@@ -1,0 +1,10 @@
+# Your own problem: a problem file next to this config (examples/problems/tsp.py).
+# swarm check examples/problems/tsp.py      (grades the seed, no model calls)
+# swarm run --config examples/tsp.toml
+problem = "problems/tsp.py"
+budget = 1.0
+model = "claude-haiku-5-5"
+
+[team]
+layout = "flat"
+agents = 6

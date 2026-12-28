@@ -1,4 +1,4 @@
-# All agents share one board (recommended).
+# All agents share one board (the default layout; the simplest that iterates).
 # swarm run --config examples/flat.toml
 problem = "c2"
 budget = 0.80

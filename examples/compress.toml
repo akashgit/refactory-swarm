@@ -1,0 +1,10 @@
+# Your own problem graded by evaluate(): write a compressor from scratch (examples/problems/compress.py).
+# swarm check examples/problems/compress.py
+# swarm run --config examples/compress.toml
+problem = "problems/compress.py"
+budget = 1.0
+model = "claude-haiku-5-5"
+
+[team]
+layout = "flat"
+agents = 6
