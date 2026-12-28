@@ -4,6 +4,36 @@
   ≈ $915 of model spend at list prices.
 - **Night 1** (2026-12-24/25): below. 31 runs, ≈ $528.
 
+# All configurations on one problem (2026-12-28)
+
+Every file in `examples/` on C2, Claude Haiku 5.5, $0.80 per run, seeds 10–13
+(`scripts/all_configs.sh`, 36 runs, ~$29); single, flat and best-of-n pooled with the six
+iteration-3 runs each (same problem, model and budget). Re-evaluated finals:
+
+| config | n | mean | sd | wall h | stage mix (research/strategize/build/review % of tasks) |
+|---|---|---|---|---|---|
+| flat-adaptive | 4 | **0.9833** | 0.0051 | 0.69 | 6 / 12 / 72 / 10 |
+| swarm-lessons | 4 | 0.9814 | 0.0015 | 0.56 | 4 / 18 / 55 / 23 |
+| flat | 10 | 0.9805 | 0.0040 | 0.70 | 1 / 8 / 66 / 25 |
+| swarm-adaptive | 4 | 0.9803 | 0.0030 | 0.67 | 5 / 15 / 70 / 10 |
+| islands | 4 | 0.9799 | 0.0078 | 0.66 | 3 / 15 / 58 / 24 |
+| swarm | 4 | 0.9787 | 0.0063 | 0.56 | 4 / 18 / 55 / 24 |
+| single | 10 | 0.9767 | 0.0071 | 4.03 | 1 / 7 / 69 / 24 |
+| flat-fixed | 4 | 0.9759 | 0.0054 | 0.64 | 5 / 15 / 55 / 25 |
+| best-of-n | 10 | 0.9695 | 0.0062 | 0.41 | 0 / 0 / 100 / 0 |
+
+- **Every iterating multi-agent layout lands within ±0.002 of flat**; none separates from it
+  (all p > 0.25). Layout matters much less than "agents iterate on shared work".
+- **Adaptive allocation is the best configuration so far** (+0.0027 over flat, p = 0.15 at n=4),
+  not yet significant. In every adaptive run Haiku rated C2 research 2, strategy 2, build 3,
+  review 2, which kept builds at ~72% of tasks and cut reviews to ~10%.
+- **Taking agents off building hurts**: fixed shares with 55% build are below flat (−0.0046,
+  p = 0.06).
+- Flat > single again (pooled n=10 each, +0.0039, p = 0.08) at a sixth of the wall time;
+  best-of-n is last (flat > best-of-n, p < 0.001).
+- Follow-up running (`scripts/adaptive_check.sh`): flat vs flat-adaptive, 6 more seeds on C2 and 6
+  on C1, to decide whether adaptive becomes the default.
+
 # Iteration 3 (2026-12-27): the design holds on a second problem and a cheaper model
 
 ## TL;DR

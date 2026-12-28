@@ -1,25 +1,18 @@
-# Status / how to resume (updated 2026-12-27, 21:20 UTC)
+# Status / how to resume (updated 2026-12-28, 03:05 UTC)
 
-**Repo is public:** https://github.com/akashgit/refactory-swarm (history scrubbed of internal
-names before the first push; a pre-rewrite backup bundle is kept locally outside the repo).
+**Repo is public:** https://github.com/akashgit/refactory-swarm.
 
-**State: all-configurations test running** on the remote CPU workspace (`scripts/all_configs.sh`,
-launched 21:03 UTC from a fresh clone of the public repo at `~/rsw`): every file in `examples/`
-(single, flat, flat-adaptive, flat-fixed, islands, swarm, swarm-lessons, swarm-adaptive,
-best-of-n) on C2 with Haiku 5.5 at $0.80, seeds 10–13 = 36 runs (~$29), then a 3-rep
-re-evaluation and `scripts/analyze_configs.py` → `runs/cfg.analysis.txt`. Done when
-`runs/cfg.done` exists (expected ~01:00 UTC). The ADC credential is on the workspace in RAM only
-(same protocol), with a backstop that deletes it at ~04:58 UTC; delete it and stop the workspace
-when the batch ends. Then: redo the c1 re-evaluation (bug fixed, see RESULTS) and write up.
+**Done:** all-configurations test (36 Haiku runs on C2, results in RESULTS.md top section):
+every iterating layout ≈ flat; flat-adaptive best (not yet significant); fewer builds hurts;
+best-of-n last; single 6× slower.
 
-**Design so far:** `flat` is the default (beats single, pooled p = 0.004; beats best-of-N,
-p < 0.0001). Akash's direction (12-27): keep every tested layout as a supported configuration,
-make configuration intuitive, add stage-level allocation, test everything. Done in code: TOML
-config + flags (`swarm init`, `--dry-run`), layouts single | flat | islands | swarm | best-of-n,
-stage allocation rules | fixed | adaptive (`src/swarm/stages.py`), 42 tests.
+**Running (launched 03:01 UTC, ~2.5 h):** `scripts/adaptive_check.sh` on the remote CPU
+workspace (`~/rsw`): flat vs flat-adaptive, C2 seeds 14–19 and C1 seeds 0–5 (24 runs, ~$19),
+then re-evaluation of them plus the 18 earlier C1 finals (re-scoring bug fixed). Done when
+`runs/adp.done` exists. ADC credential in RAM on the workspace, backstop deletes it ~09:00 UTC;
+delete it and stop the workspace when done. Then: decide the default allocation, write up, push.
 
-**Spend:** night 1 ≈ $528, iteration 2 ≈ $915 cumulative, iteration 3 (Haiku) $41.69, this test
-~$29 → ≈ $986 of the $1200 cap.
+**Spend:** ≈ $986 + ~$19 tonight ≈ $1005 of the $1200 cap.
 
 ## Iteration 2 summary (2026-12-26)
 
