@@ -6,6 +6,9 @@
 The candidate's main() reads cities.json (shipped via FILES) and returns a tour. Score 1.0 is the
 nearest-neighbour tour, the seed (cities in index order) scores 0.14, plain 2-opt from the
 nearest-neighbour tour reaches 1.22, and stronger local search (Or-opt, Lin-Kernighan) goes higher.
+
+This shows how the interface works; it is not a good benchmark. In a $0.25 Haiku smoke run, the
+first builds reached 1.274 within minutes, and 17 candidates never beat it.
 """
 
 import json
