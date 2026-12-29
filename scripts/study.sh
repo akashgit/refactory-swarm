@@ -2,6 +2,7 @@
 # The pre-registered study (STUDY.md), run on the remote CPU workspace from the repo root.
 #
 #   STUDY_SEEDS="100 ... 115" setsid -f sh scripts/study.sh > runs/st.queue.log 2>&1
+#   (STUDY_SKIP_RUNS=1 redoes only the re-scoring and analysis)
 #
 # 1. All runs through run_queue, singles first (longest), other arms interleaved by seed. CPUs per
 #    run: 3 (deterministic grader) or 8 (grader depends on run time: STUDY_TIMED, by substring);
@@ -37,7 +38,7 @@ for s in $SEEDS; do
     for prob in $PROBLEMS; do job $arm $s $prob; done
   done
 done
-python3 scripts/run_queue.py runs/st.jobs
+[ -n "${STUDY_SKIP_RUNS:-}" ] || python3 scripts/run_queue.py runs/st.jobs
 
 # Re-score finals of timed problems with the hidden test grader.
 timed_runs=""
@@ -47,11 +48,14 @@ if [ -n "$(echo $timed_runs | tr -d ' ')" ]; then
   n=$(echo $list | wc -w); half=$(( (n + 1) / 2 ))
   first=$(echo $list | tr ' ' '\n' | head -n $half | tr '\n' ' ')
   second=$(echo $list | tr ' ' '\n' | tail -n +$((half + 1)) | tr '\n' ' ')
+  # CPU pairs from this process's allowed set (a container's CPUs need not start at 0).
+  set -- $(python3 -c "import os; print(' '.join(map(str, sorted(os.sched_getaffinity(0))[:12])))")
   i=0
   for rep in 0 1 2; do
     for part in a b; do
       if [ $part = a ]; then L=$first; else L=$second; fi
-      REEVAL_GRADER=test REEVAL_OUT=runs/st.reeval.r$rep$part.json taskset -c $((2*i)),$((2*i+1)) \
+      eval "c1=\${$((2*i+1))} c2=\${$((2*i+2))}"
+      REEVAL_GRADER=test REEVAL_OUT=runs/st.reeval.r$rep$part.json taskset -c $c1,$c2 \
         .venv/bin/python scripts/reeval_interleaved.py 1 $L > runs/st.reeval.r$rep$part.txt 2>&1 &
       i=$((i + 1))
     done
