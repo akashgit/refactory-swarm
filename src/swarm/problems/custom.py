@@ -155,7 +155,7 @@ class FileProblem:
             (root / "program.py").write_text(artifact, encoding="utf-8")
             res = await sandbox.run(
                 [sandbox.PYTHON, "-I", str(RUNNER), "program.py", "out.json"],
-                cwd=root, timeout_s=self.eval_timeout_s + 15,
+                cwd=root, timeout_s=self.eval_timeout_s + 15, isolated=True,
             )
             if res.timed_out:
                 return EvalResult(0.0, False, f"timed out after {self.eval_timeout_s + 15}s")

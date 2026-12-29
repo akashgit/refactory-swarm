@@ -76,6 +76,11 @@ log "cpus available: $ncpu"
 free_kb=$(df -Pk runs | awk 'NR==2 {print $4}')
 [ "$free_kb" -gt 5000000 ] || { log "less than 5 GB free"; exit 3; }
 if [ -n "${PIPELINE_CRED:-}" ]; then [ -s "$PIPELINE_CRED" ] || { log "credential missing"; exit 3; }; fi
+# Model-written code must run isolated (swarm.sandbox): fail here, not silently unisolated.
+export SWARM_ISOLATE=1
+.venv/bin/python -c 'from swarm import sandbox; assert sandbox.isolation_enabled()' \
+  || { log "sandbox isolation unavailable"; exit 3; }
+log "sandbox isolation on"
 njobs=$(grep -cv '^[[:space:]]*\(#\|$\)' "$JOBS")
 log "$njobs jobs in $JOBS"
 if [ -z "${PIPELINE_SKIP_RUNS:-}" ]; then

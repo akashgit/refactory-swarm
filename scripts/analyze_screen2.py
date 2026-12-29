@@ -3,8 +3,8 @@
 Stage 1 (runs s2a-<problem>-bon-s1, best-of-n): each build is an independent first attempt (its
   best valid candidate). Passes if the median first-attempt gap closure g <= 0.70 (valid attempts)
   and at least 50% of first attempts are valid.
-Stage 2 (runs s2b-<problem>-{team,single}-s1 at the study budget; for srbench the pilot runs
-  s2p-srbench-{team,single}-s1 count when the pilot kept B = $5): passes if
+Stage 2 (runs s2b-<problem>-{team,single}-s1 at the study budget and build effort; the pilot runs
+  do not count, since they used the default build effort): passes if
   - the mean of the two finals' visible g >= median first-attempt g + 0.10, and
   - re-scored finals vary by at most 1% of the gap: max over runs of (sd over the 3 hidden-test
     re-scorings) / |BEST - seed test| <= 0.01.
@@ -26,8 +26,9 @@ FIRST_MAX, VALID_MIN, CLIMB_MIN, REPEAT_MAX, MAX_PROBLEMS = 0.70, 0.50, 0.10, 0.
 FAMILY = {
     "srbench": "equation discovery", "compress_text": "compression",
     "graph_coloring": "graph search", "job_shop": "scheduling",
-    "vm_sort": "exact-cost performance", "fmnist_numpy": "learning",
-    "lander": "continuous control", "merge_puzzle": "discrete planning", "msa": "bioinformatics",
+    "vm_sort": "exact-cost performance", "cifar10_numpy": "learning",
+    "lander": "continuous control", "merge_puzzle": "discrete planning",
+    "logic_synth": "logic synthesis",
 }
 
 
@@ -69,8 +70,6 @@ def main() -> None:
         if vfrac < VALID_MIN:
             reasons.append(f"only {vfrac:.0%} of first attempts valid")
         stage2 = [root / f"s2b-{name}-{a}-s1" for a in ("team", "single")]
-        if name == "srbench" and not all((d / "summary.json").exists() for d in stage2):
-            stage2 = [root / f"s2p-{name}-{a}-s1" for a in ("team", "single")]
         fin, rep, have2 = [], [], all((d / "summary.json").exists() for d in stage2)
         if have2:
             for d in stage2:

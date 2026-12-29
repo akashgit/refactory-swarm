@@ -34,19 +34,36 @@ Every outcome maps to a recommendation for the repo:
 
 ## Model, team size and budget per run
 
-- **Model: Claude Sonnet 5.5** (`claude-sonnet-5-5`) for every stage, at the framework's default
-  effort. Sonnet 5.6 is not served on the project's Vertex AI account (checked 2026-12-29).
+- **Model: Claude Sonnet 5.5** (`claude-sonnet-5-5`) for every stage. Sonnet 5.6 is not served on
+  the project's Vertex AI account (checked 2026-12-29).
+- **Build effort `low`** (`--effort build=low`) in both arms. Other stages keep the framework
+  defaults: research and review `medium`, strategize `high`. The reason is the pilot (below): at
+  the default build effort (`high`) one build cost about $1.05.
 - **Team of 4, not 6.** Our runs suggest a team needs several rounds of builds to pay off:
   - Haiku on equation discovery had about 4 rounds, and single won;
   - Haiku on van der Pol had about 6 rounds, a tie;
   - Opus on C2 had about 8 rounds, and the team won.
 
-  From Opus's measured cost per build, a Sonnet build should cost about $0.25. $5 then buys about
-  20 builds, which is about 5 rounds for a team of 4 but only about 3 for a team of 6.
-- **Per-run budget B**, fixed by a pilot before the screen. The pilot is one team run and one single
-  run on `srbench` at $5 each. The rule: B = 20 × the team's measured cost per build, rounded up to
-  $0.50, clamped to $3–$7. If B stays at $5, the pilot runs count as `srbench`'s stage-2 screen
-  runs.
+  At build effort `low` a Sonnet build costs about $0.11, so B = $3 buys about 27 builds: about
+  7 rounds for a team of 4, and only about 4–5 for a team of 6.
+- **Per-run budget B**, fixed by a pilot before the screen. The rule, fixed before the pilot:
+  B = 20 × the team's measured cost per build, rounded up to $0.50, clamped to $3–$7. If B would
+  exceed $7, stop and report.
+- **Pilot and calibration (2026-12-29, `srbench`, before any screen run):**
+
+  | run | build effort | spent | builds | $/build | final visible g | final test |
+  |---|---|---|---|---|---|---|
+  | team of 4 | high (default) | $5.35 | 5 | $1.07 | 0.36 | 0.283 |
+  | single | high (default) | $4.33 | 5 | $0.87 | 0.52 | 0.431 |
+  | team of 4 | medium | $2.89 | 9 | $0.32 | 0.39 | 0.338 |
+  | team of 4 | low | $2.96 | 27 | $0.11 | 0.50 | 0.419 |
+
+  - At the default effort the rule gave B ≈ $21, above the cap, so I stopped and reported.
+  - With build effort `low` it gives 20 × $0.11 = $2.2, clamped to **B = $3**.
+  - The user approved build effort `low` and B = $3 on 2026-12-29.
+  - Zero parse failures, refusals or errors in all four runs.
+  - The quality differences between rows are single runs and are not evidence. None of these runs
+    count toward the screen or the study.
 
 ## Problems
 
@@ -59,10 +76,10 @@ Candidates, one per family (problem files in `benchmarks/`):
 | `graph_coloring` | graph search | fewest colours on generated graphs |
 | `job_shop` | scheduling | job-shop makespan on generated instances |
 | `vm_sort` | exact-cost performance | sorting program for a small VM; cost = instructions executed |
-| `fmnist_numpy` | learning | Fashion-MNIST classifier trained from scratch under a compute cap |
+| `cifar10_numpy` | learning | CIFAR-10 classifier trained from scratch in numpy under a CPU cap |
 | `lander` | continuous control | policy for a deterministic 2D lander with unobserved wind |
 | `merge_puzzle` | discrete planning | policy for an original stochastic single-player puzzle |
-| `msa` | bioinformatics | multiple alignment of simulated protein families |
+| `logic_synth` | logic synthesis | smallest AND/OR/XOR circuits for given multi-output functions |
 
 **Requirements for every candidate**, checked by its tests before the screen:
 - **Exactly deterministic score.** Search tasks ban clocks and threads, so programs budget by
@@ -72,18 +89,44 @@ Candidates, one per family (problem files in `benchmarks/`):
 - **Strong `BEST`:** the score of our own reference solution. g > 1 is allowed.
 - **Hard to game:** known cheats are rejected.
 
-Two changes from the first plan, made before any screen data:
+Changes from the first plan, all made before any screen data:
 - The math-construction candidates (Erdős, Heilbronn) were dropped. Earlier Opus runs found them
   saturated (RESULTS.md).
 - `job_shop` was added.
+- `fmnist_numpy` was replaced by `cifar10_numpy`: our own references showed a ceiling within the
+  compute cap.
+- `msa` was replaced by `logic_synth`: a plain first attempt already closed 79–120% of the gap.
+- `graph_coloring` and `logic_synth` look borderline on headroom from our own baselines; the
+  screen decides.
+
+**Grader integrity.** Red teams first got scores 200–3000× `BEST` on several graders: through
+allowed stdlib modules, forged output files, `.pth` injection into the venv, list subclasses that
+lie about their length, and scratch code reading hidden data from disk. Before the screen:
+- **Import allowlist.** Every candidate program passes `kit.strict_use`, which also bans
+  re-exported modules, private and introspection attributes, file I/O names, entropy-seeded
+  generators and time limits. The BRIEF quotes the rules.
+- **Harness output.** A harness's output counts only if the harness itself finishes. It is renamed
+  to a secret name, and the process exits without running finalisers.
+- **Process control.** Process groups are killed, and CPU, memory and file-size limits apply.
+- **OS isolation on the grading machine.** Candidate programs and agents' scratch code run in Linux
+  namespaces: no network, their own process table, a private /tmp, home and repo hidden, the venv
+  read-only, and ASLR off. The pipeline refuses to start without this.
+- **Validation.** Every grader validates output types, shapes and counts in the harness and again
+  in the parent, and averages over the expected instance count.
+- **Second red team.** A second, independent red team then attacked the hardened graders; its
+  findings were fixed before the screen.
+- **Residual risks.** These are accepted and audited after the study by scanning every candidate
+  program:
+  - hard-coding answers for visible instances, which the hidden validate split guards against;
+  - numpy raw-memory access through dynamically built names.
 
 **Screen** (`scripts/analyze_screen2.py`). Rules fixed now; the model is Sonnet 5.5.
 - **Stage 1:** one best-of-n run per candidate ($1.50, 4 agents). It passes if:
   - the median first attempt (valid builds) closes at most 70% of the gap between the seed and
     `BEST`; and
   - at least 50% of first attempts are valid.
-- **Stage 2:** one team run and one single run at B for each stage-1 passer. Using both arms keeps
-  selection neutral between them. It passes if:
+- **Stage 2:** one team run and one single run at B, with build effort `low`, for each stage-1
+  passer. Using both arms keeps selection neutral between them. It passes if:
   - the mean of the two finals' visible g is at least the median first attempt + 0.10; and
   - re-scored finals vary by at most 1% of the gap (sd over 3 hidden-test re-scorings divided by
     |BEST − seed test|).
@@ -94,11 +137,11 @@ Two changes from the first plan, made before any screen data:
 ## Runs
 
 - Two arms: `team` (`--layout flat --agents 4`) and `single` (`--layout single`). Both use Sonnet
-  5.5, budget B, seeds 200 upward (the same seeds in both arms), and `--max-wall 21600` as a safety
-  stop only.
-- **Runs per arm per problem:** n = min(16, ⌊budget for runs / (2 · K · B)⌋), where K is the number
-  of qualifying problems. At B = $5 that is 8 for K = 6 and 10 for K = 5. The study's total is
-  capped by the approved budget (below).
+  5.5, `--effort build=low`, budget B = $3, seeds 200 upward (the same seeds in both arms), and
+  `--max-wall 21600` as a safety stop only.
+- **Runs per arm per problem:** n = min(16, ⌊$432 / (2 · K · B)⌋), where K is the number of
+  qualifying problems. That is 12 for K = 6 and 14 for K = 5. The study's total is capped by the
+  approved budget (below).
 - Order: for each seed, for each problem, single then team. At most 32 runs at once. CPUs:
   4 per team run, 2 per single run, each pinned (`scripts/run_queue.py`).
 - A run that exits with an error is retried once with the same seed. A run that fails twice is
@@ -127,8 +170,8 @@ Two changes from the first plan, made before any screen data:
      **problem-dependent**.
    - If not established, the interval is reported as the bound on the quality difference, with
      the detectable size.
-4. **Power:** with n·K ≈ 48 runs per arm, the smallest effect detectable at 80% power is about
-   2.8·√(2/48) = 0.57 sd. For scale, Study 1 found 0.65 and Opus C2 about 0.7. The analysis code is
+4. **Power:** with n·K = 72 runs per arm (K = 6, n = 12; 70 for K = 5), the smallest effect
+   detectable at 80% power is about 2.8·√(2/72) = 0.47 sd. For scale, Study 1 found 0.65 and Opus C2 about 0.7. The analysis code is
    checked on simulated data with planted and null effects (`tests/test_analyze_study2.py`).
 
 **Secondary (descriptive, no tests):**
@@ -138,7 +181,10 @@ Two changes from the first plan, made before any screen data:
 - spend per run;
 - builds per run;
 - runs whose re-scored test differs from the in-run test;
-- on `srbench`, Haiku (Study 1) vs Sonnet, described only.
+- on `srbench`, Haiku (Study 1) vs Sonnet, described only;
+- an audit of every candidate program for rule-evading code (e.g. numpy raw-memory protocols,
+  dynamically built attribute names). A run whose final is found to cheat counts as the seed
+  (g = 0) and is reported.
 
 ## No peeking
 
@@ -162,13 +208,21 @@ Approved: cap raised from $1300 to $1750 on 2026-12-29, which leaves about $595 
 
 | item | cost |
 |---|---|
-| pilot | about $10 |
-| screen | about $85 |
-| study at B = $5, K = 6, n = 8 | about $480 |
-| margin | about $20 |
-
-If B ends up above $5, n is reduced to fit, with a minimum of 6.
+| pilot and effort calibration (spent) | $15.5 |
+| screen: stage 1, 9 × $1.50 | about $14 |
+| screen: stage 2, up to 9 × 2 × $3 | up to $54 |
+| study at B = $3, K = 6, n = 12 (144 runs) | about $432 |
+| margin for in-flight overshoot | about $30 |
+| **total** | **about $546 of $595** |
 
 ## Deviations
 
-(none yet)
+Changes made after this file was first drafted, all before any screen or study run:
+- **Build effort `low` and B = $3**, instead of the default effort and the expected B = $5. This
+  follows the pilot gate (see "Model, team size and budget per run"), and the user approved it. The
+  B rule itself is unchanged.
+- **The pilot runs no longer count as `srbench`'s stage-2 screen runs**, since they used a
+  different effort.
+- **Runs per arm** follow from B: 12 for K = 6 (was 8), 14 for K = 5 (was 10).
+- **Candidate swaps:** `fmnist_numpy` → `cifar10_numpy`, `msa` → `logic_synth` (see "Problems").
+- **Grader hardening and OS isolation** (see "Grader integrity").

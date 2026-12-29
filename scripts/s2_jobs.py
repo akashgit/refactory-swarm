@@ -7,8 +7,8 @@ Run names are <PREFIX>-<problem>-<arm>-s<seed>. Arms:
 Order: for each seed, for each problem, the arms in the order given (put single first: longest).
 
 usage: python3 scripts/s2_jobs.py --prefix s2 --problems benchmarks/a.py,benchmarks/b.py
-           --arms single,team --seeds 200-207 --budget 5 [--model claude-sonnet-5-5] [--mock]
-           [--max-wall 21600]
+           --arms single,team --seeds 200-207 --budget 3 [--model claude-sonnet-5-5] [--mock]
+           [--effort build=low] [--max-wall 21600]
 """
 
 import argparse
@@ -28,6 +28,8 @@ ap.add_argument("--seeds", required=True, help="e.g. 200-207 or 1,2,3")
 ap.add_argument("--budget", type=float, required=True)
 ap.add_argument("--model", default="claude-sonnet-5-5")
 ap.add_argument("--mock", action="store_true")
+ap.add_argument("--effort", default="build=low",
+                help="comma-separated stage=level for every arm (STUDY2.md: build=low)")
 ap.add_argument("--max-wall", type=int, default=21600, help="safety stop per run, seconds")
 opt = ap.parse_args()
 
@@ -49,6 +51,7 @@ for s in seeds:
         for a in arms:
             ncpu, flags = ARMS[a]
             name = f"{opt.prefix}-{Path(p).stem}-{a}-s{s}"
-            extra = " --mock" if opt.mock else ""
+            extra = "".join(f" --effort {e}" for e in opt.effort.split(",") if e)
+            extra += " --mock" if opt.mock else ""
             print(f"{ncpu} {name} --problem {p} --model {opt.model} --budget {opt.budget:g} "
                   f"{flags} --seed {s} --max-wall {opt.max_wall}{extra}")

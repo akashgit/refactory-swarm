@@ -165,7 +165,7 @@ class Agent:
                 code = str(inp.get("code", ""))
                 (workdir / "scratch.py").write_text(code, encoding="utf-8")
                 res = await sandbox.run([sandbox.PYTHON, "-I", "scratch.py"], cwd=workdir,
-                                        timeout_s=self.limits.scratch_timeout_s)
+                                        timeout_s=self.limits.scratch_timeout_s, isolated=True)
             else:
                 res = await sandbox.run(["/bin/sh", "-c", str(inp.get("command", ""))], cwd=workdir,
                                         timeout_s=self.limits.scratch_timeout_s, env=self.scratch_env)
