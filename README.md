@@ -73,9 +73,32 @@ Optional fields include `FILES` (input data), `TIMEOUT_S`, `BEST`, and the hidde
 through `FILES`) and [`examples/problems/compress.py`](examples/problems/compress.py) (an `evaluate`
 grader that runs candidates in separate processes so they cannot cheat).
 
-**Safety:** candidate programs are model-written code run on your machine, in a subprocess with a
-timeout and a CPU-time limit. There is no network or filesystem isolation, so use a container or
-VM if that matters.
+**Safety:** candidate programs and agents' scratch code are model-written code run on your machine.
+- **Everywhere:** each runs in a subprocess with a timeout and a CPU-time limit.
+- **On Linux:** they also run in user namespaces, with no network, their own process table, a
+  private /tmp, the home directory and the repo hidden, and the Python environment read-only.
+  Set `SWARM_ISOLATE=1` to make this mandatory.
+- **On macOS:** there is no isolation.
+
+This is not a hardened sandbox; use a container or VM if that matters.
+
+**Benchmarks:** `benchmarks/` holds the graders used for Study 2. Each has hidden validate and test
+splits, exactly repeatable scores and tests against known exploits:
+
+| problem | task |
+|---|---|
+| `vm_sort` | sort on a small VM; cost is the number of instructions executed |
+| `job_shop` | job-shop scheduling |
+| `logic_synth` | smallest circuits for given functions |
+| `merge_puzzle` | policy for a stochastic puzzle |
+| `lander` | control policy for a 2D lander |
+| `srbench` | equation discovery |
+| `compress_text` | lossless compression of Python source |
+| `graph_coloring` | graph colouring |
+| `cifar10_numpy` | CIFAR-10 from scratch in numpy |
+
+Run one with `uv run swarm run --problem benchmarks/job_shop.py --budget 3 ...`.
+`src/swarm/problems/kit.py` has the helpers for writing graders like these.
 
 ## How it works
 

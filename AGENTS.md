@@ -29,9 +29,20 @@ score, or where the first attempt is already near the best possible.
    - Claude API: the user runs `ant auth login`, or sets `ANTHROPIC_API_KEY`.
    - Google Vertex AI: set `ANTHROPIC_VERTEX_PROJECT_ID` and run
      `gcloud auth application-default login`.
-3. **Candidate programs are model-written code that runs on this machine.** Each runs in a
-   subprocess with a timeout, a CPU-time limit and a minimal environment. That is not a security
-   sandbox: there is no network or filesystem isolation. Run inside a container or VM if that
+3. **Candidate programs are model-written code that runs on this machine.**
+   - **Everywhere:** each program, and each agent's scratch code, runs in a subprocess with a
+     timeout, a CPU-time limit and a minimal environment.
+   - **On Linux with unprivileged user namespaces:** they also run isolated (`src/swarm/sandbox.py`):
+     - no network;
+     - their own process table;
+     - a private /tmp and /dev/shm;
+     - the home directory and the repo hidden;
+     - the Python environment read-only.
+
+     Set `SWARM_ISOLATE=1` to refuse to run without this.
+   - **On macOS:** there is no isolation.
+
+   Even isolated, this is not a hardened security boundary. Run inside a container or VM if that
    matters to the user.
 4. **Do not oversell configurations.** `flat` is the default because it is the simplest layout that
    iterates. No layout or stage policy has been shown to beat another; see "What is known" below.
@@ -68,10 +79,20 @@ uv run pytest -q        # no model calls; must pass
    - `examples/problems/tsp.py`: a `score` grader, with input data passed in through `FILES`.
    - `examples/problems/compress.py`: an `evaluate` grader with a subprocess harness and
      anti-cheating rules.
-2. **Make the grader hard to game.** Agents optimise exactly what you score.
+2. **Make the grader hard to game.** Agents optimise exactly what you score, and red teams beat
+   our first graders by factors of 200–3000.
    - Check every constraint.
    - If a program could embed the answer, count its size or test it on hidden inputs (`validate`).
    - If state could carry between steps, run them in separate processes (as `compress.py` does).
+   - Use `swarm.problems.kit`:
+     - `strict_use(program)`: an import allowlist plus bans on file, clock, introspection and
+       code-execution routes. Put `STRICT_RULES` in the BRIEF.
+     - `run_harness(...)`: runs the program in a separate, isolated process. Its output counts only
+       if your harness finishes, and `usage=` gives kernel-measured CPU time.
+     - `DETERMINISM_PRELUDE`: seeds every unseeded random generator.
+   - Validate the output again in the grader with exact types and counts.
+   - Make scores exactly repeatable: budget search by iteration counts, never by time.
+   - `benchmarks/*.py` are worked examples of all of this.
 3. **Check it, then test the plumbing for free:**
    ```bash
    uv run swarm check my_problem.py          # grades SEED; exit 0 means valid
