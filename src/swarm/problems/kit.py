@@ -129,7 +129,8 @@ def run_harness(program: str, harness: str, files: dict[str, str | bytes] | None
             (root / name).write_bytes(data if isinstance(data, bytes) else data.encode("utf-8"))
         env = {"PATH": "/usr/bin:/bin", "HOME": tmp, "LANG": "en_US.UTF-8",
                "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0", "OMP_NUM_THREADS": "1",
-               "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
+               "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1",
+               "VECLIB_MAXIMUM_THREADS": "1"}
         try:
             # -s -P instead of -I: the same isolation from user site-packages and the current
             # directory, but the (minimal, fixed) environment is honoured, so PYTHONHASHSEED and
