@@ -31,7 +31,18 @@ several from one family qualify, the one with the largest climb is used. If more
 qualify, the 7 with the largest climb are used. C2 from the earlier work
 does not qualify (first attempts close about 80% of its gap) and is not included.
 
-**Qualifying problems:** *(filled in from the screen before launch)*
+**Qualifying problems** (screen of 2026-12-28, `runs/scr.analysis.txt`; Haiku, $0.80 flat runs,
+$0.30 best-of-n):
+
+| problem | median first attempt g | flat finals g (visible) | climb | verdict |
+|---|---|---|---|---|
+| `srbench` (equation discovery) | 0.33 | 0.55 | +0.22 | **in** |
+| `algotune_ode_stiff_vanderpol` (speed-up) | 0.54 | 1.30 | +0.76 | **in** |
+| `algotune_ode_stiff_robertson` | 0.79 | 1.44 | +0.65 | out: first attempt > 0.7; same family as van der Pol |
+| `ale_ahc039` (contest heuristic) | 0.87 | 1.02 | +0.15 | out: first attempt > 0.7 |
+| `heurigym_pdptw` (vehicle routing) | 0.99 | 1.00 | +0.01 | out: saturated |
+| `toml` (parser) | 1.00 | 1.00 | 0.00 | out: first attempt already perfect |
+| `commonmark` (parser) | none | none | n/a | out: every build hit the 64k output-token limit (thinking + code) before submitting; no candidate in any run |
 
 ## Arms
 
@@ -122,4 +133,14 @@ and the drop is recorded below.
 
 ## Deviations
 
-*(none yet)*
+1. **Two problems instead of 5–7, so 16 runs per arm instead of 8** (seeds 100–115, 160 runs,
+   $128). Decided after the screen, before any study run, to recover power: the smallest overall
+   effect detectable at 80% power is about 2.8 × √(2 / 32) = 0.70 sd. Conclusions cover two
+   problem types (equation discovery, numerical speed-up), not "problems in general".
+2. **CPUs per run: 3 for `srbench`** (deterministic grader) instead of 4, and 8 for the van der
+   Pol task as planned. Single-agent runs get 2 (`srbench`) or 3 (van der Pol), because one agent
+   grades one candidate at a time. This fits the batch into one night. The van der Pol outcome is
+   re-scored on separate pinned CPU pairs in any case.
+3. **CommonMark excluded for a framework reason**, not by the headroom rule: Claude Haiku 5.5
+   could not fit a full implementation plus its thinking into one 64k-token response. Recorded as
+   a limitation of single-response builds.
