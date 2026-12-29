@@ -46,6 +46,8 @@ import importlib.util
 from functools import lru_cache
 from pathlib import Path
 
+import sys
+
 import pytest
 
 from swarm.problems.kit import STRICT_RULES, gap_closure, strict_use
@@ -454,7 +456,9 @@ def test_timing(bench):
     assert score is not None, fb
     assert time.perf_counter() - t < 15.0
     cpu = [float(x.split(" s")[0]) for x in fb.split("compress ")[1:]]
-    assert len(cpu) == 2 and max(cpu) < bench.LIMIT_S / 2.4 / 2      # 2x margin on the server
+    # 2x margin on the grading server (Linux), assumed 2.4x slower than a laptop elsewhere
+    slow = 1.0 if sys.platform == "linux" else 2.4
+    assert len(cpu) == 2 and max(cpu) < bench.LIMIT_S / slow / 2
 
 
 ROUND_TRIP = "\n\ndef compress(data):\n    return data\n\n\ndef decompress(blob):\n    return blob\n"

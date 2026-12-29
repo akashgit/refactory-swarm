@@ -10,11 +10,12 @@ Stage 2 (runs s2b-<problem>-{team,single}-s1 at the study budget and build effor
     re-scorings) / |BEST - seed test| <= 0.01.
 Selection: at most one problem per family (largest climb), at most 6 problems (largest climbs).
 
-usage: python scripts/analyze_screen2.py RUNS_ROOT STAGE2_REEVAL.json [PILOT_REEVAL.json]
+usage: [SCREEN_PREFIX=s2] python scripts/analyze_screen2.py RUNS_ROOT REEVAL.json [REEVAL.json ...]
 """
 
 import asyncio
 import json
+import os
 import statistics
 import sys
 from pathlib import Path
@@ -51,8 +52,9 @@ def main() -> None:
     for f in sys.argv[2:]:
         reeval.update({r["run"]: r for r in json.loads(Path(f).read_text())})
     rows = []
-    for bon in sorted(root.glob("s2a-*-bon-s1")):
-        name = bon.name[len("s2a-"):-len("-bon-s1")]
+    pre = os.environ.get("SCREEN_PREFIX", "s2")  # run names <pre>a-... and <pre>b-...
+    for bon in sorted(root.glob(f"{pre}a-*-bon-s1")):
+        name = bon.name[len(f"{pre}a-"):-len("-bon-s1")]
         cfg = json.loads((bon / "config.json").read_text())
         prob = get_problem(cfg["problem"])
         scale = getattr(prob, "scale", "linear")
@@ -69,7 +71,7 @@ def main() -> None:
             reasons.append(f"first attempt g {g1:.2f} > {FIRST_MAX}")
         if vfrac < VALID_MIN:
             reasons.append(f"only {vfrac:.0%} of first attempts valid")
-        stage2 = [root / f"s2b-{name}-{a}-s1" for a in ("team", "single")]
+        stage2 = [root / f"{pre}b-{name}-{a}-s1" for a in ("team", "single")]
         fin, rep, have2 = [], [], all((d / "summary.json").exists() for d in stage2)
         if have2:
             for d in stage2:

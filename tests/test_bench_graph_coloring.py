@@ -432,7 +432,8 @@ def test_reference_matches_best_and_fits_the_limit(bench):
     assert s == pytest.approx(bench.BEST, abs=1e-4)
     assert "6/6 properly coloured" in fb
     # ~5.5 s on the laptop it was measured on; the limit allows ~3x the grading machine's time
-    assert wall < bench.TIMEOUT_S / 2.4 / 2, fb
+    slow = 1.0 if sys.platform == "linux" else 2.4   # the grading server is Linux, ~2.4x slower
+    assert wall < bench.TIMEOUT_S / slow / 2, fb
 
 
 RANDOMISED = """

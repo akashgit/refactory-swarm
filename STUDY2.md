@@ -113,8 +113,12 @@ lie about their length, and scratch code reading hidden data from disk. Before t
   read-only, and ASLR off. The pipeline refuses to start without this.
 - **Validation.** Every grader validates output types, shapes and counts in the harness and again
   in the parent, and averages over the expected instance count.
-- **Second red team.** A second, independent red team then attacked the hardened graders; its
-  findings were fixed before the screen.
+- **Second red team.** A second, independent red team then attacked the hardened graders. It
+  found code execution through string annotations (`functools.singledispatch`), dunder copying
+  (`functools.update_wrapper`), unseeded generators via `numpy.random.mtrand` and `.mro()`, and CPU
+  times reported from inside the candidate's process. All were fixed before the screen:
+  - those routes, `type()`, metaclasses and unusual special methods are refused;
+  - CPU limits are also checked against the kernel's count for the whole process tree.
 - **Residual risks.** These are accepted and audited after the study by scanning every candidate
   program:
   - hard-coding answers for visible instances, which the hidden validate split guards against;
@@ -153,8 +157,10 @@ lie about their length, and scratch code reading hidden data from disk. Before t
 - After all runs, every final is re-scored together, 3 interleaved repetitions on pinned CPU pairs
   (`scripts/rescore_batch.py`). Scores are deterministic, so the repetitions also check
   reproducibility.
-- **Gap closure:** g = `gap_closure(test, seed test, BEST, SCALE)`. A run with no final, or whose
-  final is invalid on the test split, counts as the seed (g = 0).
+- **Gap closure:** g = `gap_closure(test, seed test, BEST, SCALE)`. A run counts as the seed
+  (g = 0) if it has no final, if its final is invalid on the test split, or if its 3 re-scorings are
+  not all identical. Graders are exactly deterministic, so differing re-scorings mean the program
+  used a clock or entropy source that the static checks missed.
 
 ## Analysis (`scripts/analyze_study2.py`)
 

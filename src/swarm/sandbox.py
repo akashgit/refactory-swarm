@@ -23,13 +23,13 @@ WORK = "/tmp/.work"  # where an isolated process sees its working directory
 # replaced by empty directories except the Python install (mounted read-only), and address-space
 # randomisation off so id() and set order repeat. Needs unprivileged user namespaces.
 # SWARM_ISOLATE: "auto" (default: on where available), "1" (required), "0" (off).
-_UNSHARE = ["unshare", "--user", "--map-root-user", "--mount", "--net", "--pid", "--fork",
-            "--mount-proc"]
+_UNSHARE = ["unshare", "--user", "--map-root-user", "--mount", "--net", "--ipc", "--pid",
+            "--fork", "--mount-proc"]
 
 
 @functools.cache
 def isolation_available() -> bool:
-    if sys.platform != "linux" or not shutil.which("unshare"):
+    if sys.platform != "linux" or not shutil.which("unshare") or not shutil.which("setarch"):
         return False
     try:
         r = subprocess.run([*_UNSHARE, "/bin/sh", "-c", "mount -t tmpfs tmpfs /tmp"],
@@ -79,9 +79,7 @@ def isolate(argv: list[str], cwd: Path) -> list[str]:
                   f"mount -o remount,bind,ro {q(str(k))}", f"umount /tmp/.keep/{i}"]
     lines += [f"mount -t tmpfs tmpfs {d}" for d in ("/dev/shm", "/var/tmp") if Path(d).is_dir()]
     lines += ["rm -rf /tmp/.keep", f"cd {WORK}"]
-    run = '"$@"'
-    if shutil.which("setarch"):
-        run = f"setarch {q(platform.machine())} -R {run}"
+    run = f'setarch {q(platform.machine())} -R "$@"'
     # Not exec: the shell stays as the namespace's process 1, so the program gets normal signal
     # handling, and every process it leaves behind dies when the shell exits.
     lines.append(f"{run}; exit $?")

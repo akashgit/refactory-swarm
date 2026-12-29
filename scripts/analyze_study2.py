@@ -1,9 +1,9 @@
 """The pre-registered analysis of Study 2 (STUDY2.md): one agent (`single`) vs a team (`team`).
 
 Runs are named <PREFIX>-<problem>-<single|team>-s<seed>. Outcome: the final answer's hidden test
-score from the batch re-scoring file (rows {run, mean, valid}), as gap closure
-g = gap_closure(test, seed test, BEST, SCALE). A run with no final, or whose final is invalid on
-the test split, counts as the seed (g = 0).
+score from the batch re-scoring file (rows {run, mean, scores, valid}), as gap closure
+g = gap_closure(test, seed test, BEST, SCALE). A run with no final, whose final is invalid on
+the test split, or whose re-scorings are not all identical, counts as the seed (g = 0).
 
 Primary: d_p = (mean g single - mean g team) / s_p (s_p pooled within-arm sd on problem p);
 D = mean over problems of d_p; stratified permutation test (labels shuffled within problem,
@@ -47,7 +47,10 @@ def load(root: Path, prefix: str, reeval: dict[str, dict]):
             problems[p] = get_problem(json.loads((d / "config.json").read_text())["problem"])
         row = reeval.get(d.name)
         test = None
-        if row is not None and all(row.get("valid", [True])):
+        # Graders are deterministic: a final whose re-scorings differ used a clock or entropy
+        # source the static checks missed, and counts as the seed (STUDY2.md).
+        if row is not None and all(row.get("valid", [True])) and (
+                len(set(row.get("scores") or [row["mean"]])) == 1):
             test = row["mean"]
         builds = 0
         cands = []  # (t, score) of valid candidates
@@ -146,7 +149,8 @@ def main() -> None:
     rng = np.random.default_rng(0)
     G: dict[str, dict[str, np.ndarray]] = {}
     print("## Gap closure g on the hidden test split (mean ± sd, n)\n")
-    print(f"{'problem':18} {'BEST':>8} {'seed test':>10} {'single':>20} {'team':>20}  invalid/no-final")
+    print(f"{'problem':18} {'BEST':>8} {'seed test':>10} {'single':>20} {'team':>20}  "
+          "invalid/no-final/non-repeating")
     for p, by_arm in sorted(runs.items()):
         prob = problems[p]
         st = seed_test(prob)

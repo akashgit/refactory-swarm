@@ -535,7 +535,8 @@ def test_reference_matches_best_and_fits_the_limit(bench):
     assert s == REFERENCE_EVALUATE, fb
     assert s == pytest.approx(bench.BEST, abs=1e-4)
     assert "5/5 feasible" in fb
-    assert wall < bench.TIMEOUT_S / 2.4 / 2, fb
+    slow = 1.0 if sys.platform == "linux" else 2.4   # the grading server is Linux, ~2.4x slower
+    assert wall < bench.TIMEOUT_S / slow / 2, fb
 
 
 RANDOMISED = """

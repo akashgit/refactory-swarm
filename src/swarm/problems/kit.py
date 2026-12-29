@@ -64,13 +64,29 @@ STRICT_ATTRS = CLOCK_ATTRS | {
     "open_memmap", "read_array", "write_array", "save", "savez", "savez_compressed", "savetxt",
     "dump", "fromregex", "load_npz", "save_npz", "datasets", "open", "system", "popen",
     "SeedSequence", "PCG64", "PCG64DXSM", "MT19937", "Philox", "SFC64", "BitGenerator",
-    "format_map", "vformat", "get_field", "Formatter", "as_strided", "byte_bounds"}
+    "format_map", "vformat", "get_field", "Formatter", "as_strided", "byte_bounds",
+    # string evaluation and attribute copying (singledispatch evaluates string annotations;
+    # update_wrapper copies any dunder), and routes to the unseeded generator classes
+    "update_wrapper", "wraps", "singledispatch", "singledispatchmethod", "get_type_hints",
+    "mro", "mtrand", "bit_generator"}
 # numpy's raw-pointer protocols (a class whose __array_interface__ names an address gives a
 # writable view of any memory in the process), and per-instance attribute hooks that could
 # return one. Refused as names, definitions, attributes and inside strings.
 RAW_MEMORY = __import__("re").compile(r"__array_(interface|struct)__|__dlpack|__getattr(ibute)?__")
 STRICT_NAMES = IO_NAMES | CLOCK_NAMES | {"getattr", "setattr", "delattr", "help", "exit", "quit",
-                                         "__file__", "__doc__"}
+                                         "type", "__file__", "__doc__"}
+# Special names a program may define or name (methods, `if __name__ == ...`, __slots__). Others,
+# such as __setattr__, __init_subclass__, __set_name__, __del__, __new__, __annotations__ and
+# __class_getitem__, run code at moments the harness does not control or reach introspection.
+DUNDER_DEFS_OK = frozenset({
+    "__init__", "__post_init__", "__call__", "__len__", "__iter__", "__next__", "__getitem__",
+    "__setitem__", "__delitem__", "__contains__", "__missing__", "__repr__", "__str__",
+    "__format__", "__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__", "__hash__",
+    "__bool__", "__add__", "__radd__", "__iadd__", "__sub__", "__rsub__", "__isub__", "__mul__",
+    "__rmul__", "__imul__", "__truediv__", "__rtruediv__", "__floordiv__", "__mod__",
+    "__matmul__", "__pow__", "__neg__", "__pos__", "__abs__", "__and__", "__or__", "__xor__",
+    "__invert__", "__lshift__", "__rshift__", "__int__", "__float__", "__index__", "__enter__",
+    "__exit__", "__copy__", "__deepcopy__", "__name__", "__slots__"})
 # String constants and keyword arguments that read a clock ("now" in numpy datetimes, solver
 # time limits).
 TIME_WORDS = frozenset({"now", "today", "time_limit", "timelimit", "timeout", "maxtime",
@@ -94,7 +110,11 @@ STRICT_RULES = (
     "__dict__ or __doc__; no __array_interface__, __dlpack__ or __getattr__ hooks, no "
     "as_strided); private attributes (a leading underscore) except on self/cls and "
     "namedtuple's _replace/_asdict/_fields/_make; the strings 'now'/'today' and time-limit "
-    "options (time_limit, timeout, maxtime). Unseeded randomness is seeded with 0 "
+    "options (time_limit, timeout, maxtime); type(), metaclasses and class keywords, string "
+    "annotations, functools.wraps/update_wrapper/singledispatch, .mro, numpy.random.mtrand and "
+    ".bit_generator; defining special methods other than ordinary operators, containers, "
+    "__init__/__post_init__/__call__/__repr__/__hash__/__enter__/__exit__ (no __setattr__, "
+    "__new__, __del__, __init_subclass__, __set_name__). Unseeded randomness is seeded with 0 "
     "(random, random.Random(), random.seed(), numpy's global state, RandomState(), "
     "default_rng()), so the same program always gives the same result: budget search by "
     "iteration counts, not time.")
@@ -116,6 +136,22 @@ def strict_use(program: str, allow: set[str] | frozenset[str] = frozenset(),
     denied = DENIED_SUBMODULES | set(deny)
     bad_names, bad_attrs = STRICT_NAMES | set(names), STRICT_ATTRS | set(attrs)
     for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.AnnAssign, ast.arg)):
+            anns = [node.returns] if not isinstance(node, (ast.AnnAssign, ast.arg)) else [
+                node.annotation]
+            for ann in anns:
+                if ann is not None and any(isinstance(n, ast.Constant) and isinstance(
+                        n.value, str) for n in ast.walk(ann)):
+                    return "string annotations are not allowed"
+        if isinstance(node, ast.ClassDef) and node.keywords:
+            return "class keywords such as metaclass= are not allowed"
+        special = (node.name if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef,
+                                                  ast.ClassDef)) else
+                   node.id if isinstance(node, ast.Name) else
+                   node.arg if isinstance(node, ast.arg) else None)
+        if special and special.startswith("__") and special.endswith("__") and (
+                special not in DUNDER_DEFS_OK):
+            return f"the special name {special} is not allowed"
         mods: list[str] = []
         if isinstance(node, ast.Import):
             mods = [a.name for a in node.names]
@@ -264,12 +300,11 @@ def banned_use(program: str, modules: set[str] = IO_MODULES, names: set[str] = I
 # no atexit handlers or finalisers run afterwards, so a candidate that forges the output file
 # and then raises SystemExit, or rewrites it at shutdown, is caught.
 _WRAPPER = """
-import gc as _gc, os as _os, sys as _sys, traceback as _tb
+import os as _os, sys as _sys, traceback as _tb
 _key = _sys.stdin.readline().strip()
 _sys.stdin = open(_os.devnull)
 try:
     exec(compile({code!r}, "harness", "exec"), {{"__name__": "__main__"}})
-    _gc.collect()
     _os.replace({read!r}, _key)
     _rc = 0
 except BaseException:
@@ -291,15 +326,35 @@ def _harness_limits(cpu_s: int) -> None:
         resource.setrlimit(resource.RLIMIT_AS, (16 << 30, 16 << 30))
 
 
+class _UsagePopen(subprocess.Popen):
+    """Popen that keeps the child's resource usage (it includes the CPU time of every
+    descendant the child waited for, measured by the kernel, out of the candidate's reach)."""
+
+    rusage = None
+
+    def _try_wait(self, wait_flags):
+        try:
+            pid, sts, ru = os.wait4(self.pid, wait_flags)
+        except ChildProcessError:
+            return (self.pid, 0)
+        if pid == self.pid:
+            self.rusage = ru
+        return (pid, sts)
+
+
 def run_harness(program: str, harness: str, files: dict[str, str | bytes] | None = None,
-                timeout_s: float = 60, read: str = "out.json") -> tuple[Any, str | None]:
+                timeout_s: float = 60, read: str = "out.json",
+                usage: dict | None = None) -> tuple[Any, str | None]:
     """Write program.py and `files` into a fresh temp dir, run `harness` (Python source that
     imports program.py and writes `read`) in a separate interpreter, and return
     (parsed JSON output, None) or (None, error).
 
     The process runs in its own session (killed as a group afterwards) with CPU, file-size and
     memory limits, isolated where Linux namespaces are available (swarm.sandbox: no network,
-    no home directory, private /tmp). The output counts only if the harness itself finished."""
+    no home directory, private /tmp). The output counts only if the harness itself finished.
+    If `usage` is a dict, usage["cpu_s"] is set to the CPU seconds (user + system) of the whole
+    process tree, measured by the kernel: use it to enforce CPU limits rather than a number the
+    candidate's process reports."""
     import secrets
     import signal
 
@@ -323,7 +378,7 @@ def run_harness(program: str, harness: str, files: dict[str, str | bytes] | None
         if isolated:
             argv = sandbox.isolate(argv, root)
         cpu = int(timeout_s * 2) + 5
-        proc = subprocess.Popen(argv, cwd=root, env=env, stdin=subprocess.PIPE,
+        proc = _UsagePopen(argv, cwd=root, env=env, stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                                 start_new_session=True, preexec_fn=lambda: _harness_limits(cpu))
         try:
@@ -337,6 +392,9 @@ def run_harness(program: str, harness: str, files: dict[str, str | bytes] | None
             pass
         if timed_out:
             proc.communicate()
+        if usage is not None and proc.rusage is not None:
+            usage["cpu_s"] = proc.rusage.ru_utime + proc.rusage.ru_stime
+        if timed_out:
             return None, f"timed out after {timeout_s:g}s"
         rc = sandbox.returncode(proc.returncode, isolated)
         if rc != 0:

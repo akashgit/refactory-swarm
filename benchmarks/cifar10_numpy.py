@@ -80,6 +80,7 @@ from swarm.problems.kit import (DETERMINISM_PRELUDE, STRICT_RULES, cached_downlo
 
 NAME = "cifar10_numpy"
 LIMIT_S = 40.0             # CPU seconds on the grading machine for import + train_and_predict
+STARTUP_S = 10.0           # allowance on top of LIMIT_S for the whole process (interpreter, data)
 TIMEOUT_S = 90             # wall-clock backstop per grader call
 MAX_CHARS = 20_000
 MAX_STRING_CHARS = 2_000   # total characters inside all string/bytes literals (docstrings count)
@@ -165,7 +166,7 @@ threads are not available, so fix the amount of work in the program. Faster code
 training within the limit.
 
 What program.py may use. {STRICT_RULES}
-Notes for this problem: numpy.lib.stride_tricks (sliding_window_view, as_strided) is allowed.
+Notes for this problem: numpy.lib.stride_tricks.sliding_window_view is allowed (as_strided is not).
 The attribute-name rule applies to your own objects too: a method or attribute called load,
 save, dump, open, time, ... is refused even on your own class, so pick other names. The names id
 and dir are also refused. numpy's PCG64 and SeedSequence are refused; use
@@ -347,7 +348,8 @@ def _predict(program: str, split: str):
     n = len(DATA[split][0])
     files = {"job.json": json.dumps({"limit_s": LIMIT_S}),
              "data.npz": _npz(**_TRAIN_ARRAYS, X_eval=DATA[split][0])}   # images only, no labels
-    out, err = run_harness(program, _HARNESS, files, timeout_s=TIMEOUT_S)
+    usage: dict = {}
+    out, err = run_harness(program, _HARNESS, files, timeout_s=TIMEOUT_S, usage=usage)
     if err:
         if err == "exit -24":       # SIGXCPU from RLIMIT_CPU
             return None, None, f"killed after about {int(LIMIT_S * 1.5) + 3} s of CPU time " \
@@ -365,6 +367,10 @@ def _predict(program: str, split: str):
     if cpu > LIMIT_S:
         return None, cpu, (f"used {cpu:.2f} s of CPU time; the limit is {LIMIT_S:g} s "
                            "(reduce epochs, model size or batch work)")
+    # The kernel's count for the whole process tree, which the program cannot alter.
+    if usage.get("cpu_s", 0.0) > LIMIT_S + STARTUP_S:
+        return None, cpu, (f"the grading process used {usage['cpu_s']:.1f} s of CPU time in total; "
+                           f"the limit is {LIMIT_S:g} s plus {STARTUP_S:g} s for startup")
     pred = out.get("pred")
     if type(pred) is not list or len(pred) != n or \
             any(type(v) is not int or not 0 <= v <= 9 for v in pred):

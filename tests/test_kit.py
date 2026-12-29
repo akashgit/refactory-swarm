@@ -141,3 +141,38 @@ def test_isolated_scratch_sees_only_its_directory(tmp_path):
     assert res.returncode == 0, res.stderr
     cwd, sees_benchmarks = json.loads(res.stdout)
     assert cwd == sandbox.WORK and not sees_benchmarks and (work / "made.txt").exists()
+
+
+@pytest.mark.parametrize("program", [
+    "import functools\n@functools.singledispatch\ndef d(x):\n    return x\n",
+    "def g(a: 'evil'):\n    return a\n",
+    "def g(a) -> 'evil':\n    return a\n",
+    "x: list['evil'] = []\n",
+    "from functools import update_wrapper\n",
+    "import functools\nfunctools.wraps(f)\n",
+    "class A:\n    __annotations__ = {'x': int}\n",
+    "class G:\n    def __setattr__(self, k, v):\n        pass\n",
+    "class G:\n    def __init_subclass__(cls):\n        pass\n",
+    "class A(metaclass=M):\n    pass\n",
+    "import numpy as np\nnp.random.mtrand.RandomState()\n",
+    "import random\nrandom.Random.mro()[1]()\n",
+    "import numpy as np\nnp.random.default_rng(0).bit_generator\n",
+    "type(x)\n",
+])
+def test_strict_use_refuses_code_execution_and_entropy_routes(program):
+    assert strict_use(program) is not None
+
+
+def test_strict_use_accepts_ordinary_classes():
+    program = ("from dataclasses import dataclass\n@dataclass\nclass P:\n    x: int = 0\n"
+               "    def __post_init__(self):\n        pass\n    def __lt__(self, o):\n"
+               "        return self.x < o.x\n    def __add__(self, o):\n        return P(self.x + o.x)\n"
+               "def f(a: int, b: list[int]) -> float:\n    return 1.0\n")
+    assert strict_use(program) is None
+
+
+def test_run_harness_reports_kernel_cpu_time():
+    usage = {}
+    out, err = run_harness("def f():\n    s = 0\n    for i in range(3_000_000):\n        s += i\n"
+                           "    return s\n", HARNESS, usage=usage)
+    assert err is None and usage["cpu_s"] > 0.05

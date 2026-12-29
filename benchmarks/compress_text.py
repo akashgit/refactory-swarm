@@ -66,6 +66,7 @@ from swarm.problems.kit import (DETERMINISM_PRELUDE, STRICT_RULES, cached_downlo
 
 NAME = "compress_text"
 LIMIT_S = 15.0           # CPU seconds per step (compress, decompress) on the grading machine
+STARTUP_S = 5.0          # allowance on top of LIMIT_S for the whole step process
 TIMEOUT_S = 40           # wall-clock backstop per step
 BEST = 4.1342            # REFERENCE under evaluate (tests/test_bench_compress_text.py)
 SCALE = "linear"
@@ -210,7 +211,8 @@ def _cpu(out: dict) -> float | None:
 def _step(program: str, fn: str, payload: bytes) -> tuple[bytes | None, float | None, str | None]:
     """Run program.<fn>(payload) in a fresh directory and process. Returns (output, cpu, error)."""
     files = {"job.json": json.dumps({"fn": fn, "limit_s": LIMIT_S}), "input.bin": payload}
-    out, err = run_harness(program, _STEP, files, timeout_s=TIMEOUT_S)
+    usage: dict = {}
+    out, err = run_harness(program, _STEP, files, timeout_s=TIMEOUT_S, usage=usage)
     if err:
         if err == "exit -24":           # SIGXCPU from RLIMIT_CPU
             return None, None, f"{fn} was killed after about {int(LIMIT_S * 1.5) + 3} s of CPU " \
@@ -225,6 +227,10 @@ def _step(program: str, fn: str, payload: bytes) -> tuple[bytes | None, float | 
         return None, None, f"{fn}: missing or invalid CPU time"
     if cpu > LIMIT_S:
         return None, cpu, f"{fn} used {cpu:.2f} s of CPU time; the limit is {LIMIT_S:g} s"
+    # The kernel's count for the whole step process, which the program cannot alter.
+    if usage.get("cpu_s", 0.0) > LIMIT_S + STARTUP_S:
+        return None, cpu, (f"{fn}: the step process used {usage['cpu_s']:.1f} s of CPU time in "
+                           f"total; the limit is {LIMIT_S:g} s plus {STARTUP_S:g} s for startup")
     blob = out.get("bytes")
     if type(blob) is not str:
         return None, cpu, f"{fn}: malformed harness output"
