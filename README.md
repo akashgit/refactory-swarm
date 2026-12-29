@@ -149,36 +149,34 @@ example problem files.
 
 ## What the experiments do and do not show
 
-Details and numbers: `RESULTS.md` (top section is the current assessment).
+Details and numbers are in `RESULTS.md`; its top section, Study 2, is the current assessment.
 
 **What holds up**
-- The system runs end to end with Claude Opus 5.5 and Claude Haiku 5.5, under a dollar budget.
-  Everything except building costs about 10% of spend.
-- Agents that iterate on shared work beat independent attempts that share nothing (`best-of-n`)
-  at equal dollars. This held on both problems with any headroom (C2 with both models, C1 with Haiku), by
-  about 1.5–2.5 run-to-run standard deviations.
-- Several agents in parallel reach about the same quality as one agent in about a fifth of the
-  wall time.
+- **Team vs one agent (Study 2).** A team of 4 agents on one board matches one agent on quality at
+  equal dollars, and finishes in about a quarter of the wall time.
+  - The study was pre-registered: Claude Sonnet 5.5, $3 per run, 5 problems with hidden test
+    splits, 140 runs.
+  - Difference in quality: D = −0.10 run-to-run sd (95% interval −0.44 to +0.26). That is at most
+    0.015 of the gap from the seed to our reference solution on any problem.
+  - The team was 3.2–4.1× faster on every problem.
+- **Iterating vs independent attempts.** Agents that iterate on shared work beat independent
+  attempts that share nothing (`best-of-n`) at equal dollars.
+- **Cost.** The system runs end to end with Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5 under a
+  dollar budget. With Sonnet, `--effort build=low` made builds about 10× cheaper than the default
+  effort ($0.11 vs $1.05). Study 2 used it.
+
+**Recommendation:** use `flat` with 4 agents (the default) when wall time matters. One agent
+(`single`) gives the same quality at the same price if you can wait about 4× longer.
 
 **What is not established**
-- That any layout (`flat`, `islands`, `swarm`) or stage-allocation policy beats another.
-  Differences seen were ≤ 0.002 of the best-known score. With 4–16 runs per configuration and
-  run-to-run spread ≈ 0.0056, the tests could only detect differences of ≈ 0.006–0.009.
-  Detecting 0.002 would take about 120 runs per configuration.
-- That parallel agents beat a single agent on quality. Point estimates favour parallel on C2
-  (+0.004, both models), but individual tests are p ≈ 0.03–0.09 with no correction for the many
-  comparisons made, and the first night (n=1) went the other way.
-- Anything beyond one problem type. Nine problems were tried. Eight could not separate
-  configurations: the first build was already near the best known value, every arm reached the
-  optimum, or (Java build) every arm passed the visible tests and generalised equally. All the
-  separating evidence comes from C2, a numerical optimisation problem where builds are about 70% of
-  the work. Refactory's own target, software tasks where research, strategy and review should
-  matter more, is untested.
-- Behaviour at other budgets and team sizes. Haiku runs used $0.80 and 6 agents, Opus runs $25.
-
-**What it would take**: a benchmark suite of several problems with real headroom (including
-software tasks with hidden tests), the comparison and run counts fixed in advance from a power
-estimate, effect sizes with confidence intervals, and correction for multiple comparisons.
+- **Small quality differences.** "Not detected" is not "no effect". Differences smaller than about
+  0.44 sd in the team's favour or 0.26 sd in the single agent's remain possible.
+- **Layouts and stage allocation.** That any layout (`flat`, `islands`, `swarm`) or stage-allocation
+  policy beats another. Study 1 (Haiku, 2 problems) found all within about ±0.4 sd of `flat`.
+- **Other models, budgets and team sizes.** Study 2 used Sonnet 5.5, $3 per run and 4 agents.
+- **Software tasks.** Refactory's own target, software tasks where research, strategy and review
+  should matter more, is untested. Study 2's problems are optimisation, search, control and
+  synthesis tasks with automatic scores.
 
 ## Models and cost
 

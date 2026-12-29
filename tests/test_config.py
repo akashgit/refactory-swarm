@@ -13,7 +13,7 @@ def test_template_round_trip(tmp_path):
     f = tmp_path / "swarm.toml"
     f.write_text(TEMPLATE.format(name="swarm.toml", layout="flat"))
     cfg = resolve(load_file(f))
-    assert (cfg.arm, cfg.islands, cfg.slots_per_island) == ("flat", 1, 6)
+    assert (cfg.arm, cfg.islands, cfg.slots_per_island) == ("flat", 1, 4)
     assert cfg.model == "claude-haiku-5-5" and cfg.allocation == "rules"
 
 

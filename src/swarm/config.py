@@ -88,7 +88,8 @@ def resolve(spec: dict[str, Any]) -> RunConfig:
     if spec.get("islands") is not None or spec.get("slots") is not None:  # legacy flags
         islands, slots = spec.get("islands") or 3, spec.get("slots") or 2
     else:
-        agents = int(spec.get("agents") or 6)
+        # 4 for one board: the team size Study 2 tested (STUDY2.md); 6 = 3 groups of 2 otherwise
+        agents = int(spec.get("agents") or (6 if layout in ("islands", "swarm") else 4))
         if layout in ("islands", "swarm"):
             groups = int(spec.get("groups") or 3)
             if groups < 2 or agents < groups or agents % groups:
@@ -203,7 +204,7 @@ layout = "{layout}"
 #   islands    isolated groups, each with its own board and angle of attack
 #   swarm      islands + a coordinator that shares lessons and restarts stalled groups
 #   best-of-n  independent one-shot solutions, keep the best (baseline)
-agents = 6
+agents = 4                      # the size Study 2 tested; islands / swarm default to 6
 groups = 3                      # islands / swarm only; agents must be a multiple
 
 [stages]

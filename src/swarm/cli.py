@@ -70,7 +70,7 @@ def _run_parser(sub) -> argparse.ArgumentParser:
     g.add_argument("--out", help="parent directory for runs (default runs)")
     t = r.add_argument_group("team")
     t.add_argument("--layout", choices=list(LAYOUT_HELP), help="how agents are arranged (default flat)")
-    t.add_argument("--agents", type=int, help="number of agents (default 6; single uses 1)")
+    t.add_argument("--agents", type=int, help="number of agents (default 4; islands/swarm 6; single uses 1)")
     t.add_argument("--groups", type=int, help="islands/swarm: number of groups (default 3)")
     s = r.add_argument_group("stages")
     s.add_argument("--stages", choices=ALLOCATIONS, help="stage allocation policy (default rules)")

@@ -1,8 +1,12 @@
 # Swarm Refactory: results
 
-- **Study 1** (2026-12-29): top section. Pre-registered (STUDY.md), Haiku, 2 problems, 160 runs,
-  $126.63. Treated as exploratory: two problems cannot support general claims. A confirmatory
-  Study 2 (Sonnet 5.5, more problems) is pre-registered in STUDY2.md.
+- **Study 2** (2026-12-29): top section, and the current assessment.
+  - Pre-registered in STUDY2.md (frozen before the first study run) and confirmatory.
+  - Sonnet 5.5, a team of 4 vs one agent at $3 per run, on 5 screened problems, 140 runs, $419.84.
+  - **No quality difference detected. The team is about 3.6× faster.**
+- **Study 1** (2026-12-29): next section.
+  - Pre-registered (STUDY.md): Haiku, 2 problems, 160 runs, $126.63.
+  - Exploratory: two problems cannot support general claims.
 - **Benchmark screen** (2026-12-28): next section; it chose Study 1's problems.
 - **Re-assessment** (2026-12-28): next section, supersedes the conclusions below.
 - **Adaptive allocation check** and **all configurations** (2026-12-28): next two sections. 60 Haiku
@@ -11,6 +15,103 @@
 - **Iteration 2** (2026-12-25/26): 33 new C2 runs and 5 screened problems,
   ≈ $915 of model spend at list prices.
 - **Night 1** (2026-12-24/25): below. 31 runs, ≈ $528.
+
+# Study 2: team of 4 vs one agent, Claude Sonnet 5.5 (2026-12-29; pre-registered, confirmatory)
+
+**Question** (STUDY2.md, frozen before the first study run): at equal dollars, does a team of 4
+agents on one shared board (`flat`) end with better hidden-test answers than one agent (`single`)?
+
+**Answer: no difference was detected, and the team was about 3.6× faster.** By the outcome table fixed in
+advance, the recommendation is to use the team for speed, at quality equal within the interval
+below.
+
+## Setup
+
+- **Model and budget:** Claude Sonnet 5.5 for every stage, with build effort `low`. $3 per run (B).
+- **Problems:** the 5 that passed a pre-registered headroom screen out of 9 candidates. Each is
+  from a different family, and each has hidden validate and test splits and exactly repeatable
+  scores.
+- **Runs:** 14 runs per arm per problem, seeds 200–213, 140 runs in total. All finished, with no
+  retries and no failures. Spend was $419.84, about $3.00 per run in both arms.
+- **Outcome:** gap closure g on the hidden test split, from the seed program (0) to our reference
+  solution `BEST` (1).
+  - Every final was re-scored 3 times on pinned CPUs. All 140 repeated exactly, none was invalid,
+    and all matched the in-run test score.
+  - The pre-registered audit of all 6,646 graded programs (`scripts/audit_programs.py`) flagged
+    no final. Of all graded programs, 47 broke the import rules and had been rejected by the graders.
+- **Integrity:** before the study, two red teams attacked the graders. Every hole they found was
+  fixed, and candidate code ran isolated (STUDY2.md, "Grader integrity").
+
+## Primary result
+
+| problem | single g (mean ± sd) | team g (mean ± sd) | difference in g | d_p (single − team) |
+|---|---|---|---|---|
+| job_shop | 0.970 ± 0.017 | 0.971 ± 0.009 | −0.001 | −0.09 |
+| lander | 0.407 ± 0.131 | 0.415 ± 0.079 | −0.009 | −0.08 |
+| logic_synth | 0.918 ± 0.062 | 0.920 ± 0.044 | −0.002 | −0.03 |
+| merge_puzzle | 0.863 ± 0.039 | 0.878 ± 0.047 | −0.015 | −0.34 |
+| vm_sort | 0.635 ± 0.072 | 0.631 ± 0.076 | +0.005 | +0.06 |
+
+n = 14 per cell.
+- **D = −0.10 sd** (a negative sign favours the team).
+  - 95% bootstrap interval: −0.44 to +0.26.
+  - Stratified permutation test: p = 0.56.
+  - **Not established.** The study could detect |D| ≥ 0.47 sd at 80% power.
+- **Bound on the difference:** within 95% confidence, the team is not better by more than 0.44 sd
+  and a single agent is not better by more than 0.26 sd. In raw terms, the arms differ by at most
+  0.015 of the gap on every problem.
+- **Direction:** the team's mean is higher on 4 of 5 problems, but every difference is small. The
+  problem-level t-test agrees: t = −1.44, p = 0.22.
+
+## Secondary results (descriptive)
+
+| problem | wall time single / team (h) | speed-up | builds single / team | best visible score at the team's median wall time, single / team |
+|---|---|---|---|---|
+| job_shop | 0.61 / 0.18 | 3.4× | 39.6 / 34.5 | 0.890 / 0.892 |
+| lander | 0.28 / 0.08 | 3.5× | 45.6 / 43.9 | 17.8 / 29.7 |
+| logic_synth | 0.33 / 0.08 | 4.1× | 54.1 / 45.1 | 0.817 / 0.873 |
+| merge_puzzle | 0.60 / 0.19 | 3.2× | 56.9 / 59.1 | 11382 / 11899 |
+| vm_sort | 0.36 / 0.09 | 4.0× | 57.9 / 55.1 | 2.49 / 2.89 |
+
+- **Speed.** The team finished 3.2–4.1× sooner on every problem. At the moment the team finished,
+  the single agent had reached a lower visible score on all five.
+- **Spend parity.** Both arms spent their $3, $2.98–$3.05 on average, and made a similar number of
+  builds.
+- **Matched spend.** At each fraction of the budget, the two arms' best visible scores were close,
+  and neither led consistently. At 1/8 of the budget the single agent led on 3 of 5 problems; at
+  the full budget the team led on 2.
+
+## Before the study: pilot, effort and screen (details in STUDY2.md)
+
+- **Pilot.** At Sonnet's default build effort (`high`), one build cost about $1.05. At `low` it cost
+  $0.11, and the one calibration run at `low` scored no worse than the default-effort team run.
+  The pre-registered budget rule
+  therefore gave B = $3 at effort `low`, approved by the user before the screen.
+- **Screen.** 27 runs, $67.39.
+  - Qualified: vm_sort, job_shop, logic_synth, merge_puzzle and lander.
+  - Failed on headroom: compress_text, graph_coloring and cifar10_numpy. Sonnet's first attempts
+    already closed ≥ 0.80 of the gap.
+  - Failed on climb: srbench improved by just under the required 0.10.
+- **Graders.** Red teams first got scores 200–3000× `BEST` from 4 of the 9 candidate graders. That
+  led to the OS isolation and import allowlist now in the framework.
+
+## What it means, and its limits
+
+- **Combined with earlier work:**
+  - *Quality.* A team of 4 agents on one board matches one agent at equal dollars. Across 5 varied
+    problems with Sonnet 5.5, the difference is at most a few tenths of a run-to-run sd.
+  - *Speed.* The team reaches its result in about a quarter of the wall time.
+  - *Best-of-n.* Iterating on shared work still beats independent attempts (earlier sections).
+- **Study 1 does not replicate.** Study 1's lean toward a single agent (Haiku, D = +0.65, not
+  significant) does not hold here: D = −0.10 with a tighter interval.
+- **The default is now 4 agents** for single-board layouts, the size tested here.
+- **Limits:**
+  - one model, one budget ($3, with build effort `low`) and one team size;
+  - numerical, search and policy problems, not software tasks;
+  - two problems (job_shop, logic_synth) had arms near `BEST`, though g can exceed 1 and the arms
+    did not cluster at a ceiling;
+  - "not detected" is not "no effect". Differences smaller than about 0.44 sd in the team's favour
+    or 0.26 sd in the single agent's remain possible.
 
 # Study 1: team vs single, layout and stage allocation (2026-12-29; exploratory)
 

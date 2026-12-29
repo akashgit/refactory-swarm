@@ -262,3 +262,14 @@ Changes made after this file was first drafted, all before any screen or study r
   - The rules were applied exactly as written, and stage-2 results of stage-1 failures were not
     used.
   - The cost ($67.39) stayed within the screen's budgeted maximum.
+- **None during the study run.** All 140 runs finished at first attempt. The analysis was run
+  exactly as written.
+
+## Result (added after the study)
+
+- **D = −0.10 sd** (single − team), 95% interval −0.44 to +0.26, p = 0.56: not established. Sign
+  agreement was 4/5, favouring the team.
+- **Speed:** the team was 3.2–4.1× faster on every problem.
+- **Recommendation**, from the outcome table: use the team for speed, at quality equal within the
+  interval.
+- **Details:** RESULTS.md, top section.

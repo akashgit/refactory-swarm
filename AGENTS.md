@@ -44,8 +44,10 @@ score, or where the first attempt is already near the best possible.
 
    Even isolated, this is not a hardened security boundary. Run inside a container or VM if that
    matters to the user.
-4. **Do not oversell configurations.** `flat` is the default because it is the simplest layout that
-   iterates. No layout or stage policy has been shown to beat another; see "What is known" below.
+4. **Do not oversell configurations.** `flat` with 4 agents is the default: it matched a single
+   agent's quality at about a quarter of the wall time (Study 2). No layout or stage policy has been
+   shown to beat another, and the team is not shown to be better on quality. See "What is known"
+   below.
 
 ## Setup
 
@@ -131,7 +133,7 @@ Flags override the TOML file. `swarm init` prints a commented config, and
 | `model` | `--model` | `claude-opus-5-5` | Model for every stage. `claude-haiku-5-5` costs ~1/50 as much per candidate. |
 | `seed`, `name`, `out` | `--seed`, `--name`, `--out` | 0, auto, `runs` | Random seed; run directory name; parent directory. |
 | `[team] layout` | `--layout` | `flat` | `single`, `flat`, `islands`, `swarm` or `best-of-n` (see README). |
-| `[team] agents` | `--agents` | 6 | Number of agents. |
+| `[team] agents` | `--agents` | 4 (islands/swarm: 6) | Number of agents. |
 | `[team] groups` | `--groups` | 3 | Islands/swarm only; `agents` must be a multiple. |
 | `[stages] allocation` | `--stages` | `rules` | `rules`, `fixed` (needs `shares`) or `adaptive`. |
 | `[stages] shares` | `--shares` | none | e.g. `{ research = 0.05, strategize = 0.1, build = 0.7, review = 0.15 }`. |
@@ -183,17 +185,24 @@ runs: run-to-run variation is large. What we learned the hard way:
 
 ## What is known (details: `RESULTS.md`, top section)
 
-About 200 runs, but only one problem (C2) separated configurations.
-
 **Supported:**
-- Agents iterating on shared work beat independent attempts that share nothing (`best-of-n`) at
-  equal dollars.
-- Parallel agents reach similar quality to one agent in about a fifth of the wall time.
+- **Quality and speed (Study 2).** A team of 4 on one shared board matches one agent's quality at
+  equal dollars and finishes about 3.6× sooner (3.2–4.1×).
+  - Pre-registered: Sonnet 5.5, $3 per run with build effort `low`, 5 screened problems, 140 runs.
+  - D = −0.10 sd, 95% interval −0.44 to +0.26, p = 0.56.
+- **Iterating vs independent attempts.** Agents iterating on shared work beat independent attempts
+  that share nothing (`best-of-n`) at equal dollars.
 
 **Not established:**
-- That parallel beats a single agent on quality.
+- A quality difference between team and single smaller than the interval above.
 - That any layout or stage policy beats another.
-- Anything about software tasks or other budgets.
+- Anything about software tasks, other models or other budgets.
+
+**Practical:**
+- With Sonnet 5.5, pass `--effort build=low`: builds cost about $0.11 instead of about $1.05 at
+  the default effort.
+- Recommend `flat` with 4 agents (the default) when wall time matters, and `single` when it does
+  not.
 
 ## Changing the framework
 
