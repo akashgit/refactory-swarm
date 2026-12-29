@@ -1,6 +1,9 @@
 # Swarm Refactory: results
 
-- **Benchmark screen** (2026-12-28): top section; the pre-registered study it feeds is in STUDY.md.
+- **Study 1** (2026-12-29): top section. Pre-registered (STUDY.md), Haiku, 2 problems, 160 runs,
+  $126.63. Treated as exploratory: two problems cannot support general claims. A confirmatory
+  Study 2 (Sonnet 5.5, more problems) is pre-registered in STUDY2.md.
+- **Benchmark screen** (2026-12-28): next section; it chose Study 1's problems.
 - **Re-assessment** (2026-12-28): next section, supersedes the conclusions below.
 - **Adaptive allocation check** and **all configurations** (2026-12-28): next two sections. 60 Haiku
   runs, ≈ $48.
@@ -8,6 +11,47 @@
 - **Iteration 2** (2026-12-25/26): 33 new C2 runs and 5 screened problems,
   ≈ $915 of model spend at list prices.
 - **Night 1** (2026-12-24/25): below. 31 runs, ≈ $528.
+
+# Study 1: team vs single, layout and stage allocation (2026-12-29; exploratory)
+
+Pre-registered in STUDY.md. Claude Haiku 5.5, $0.80 per run, 16 runs per arm on each of the two
+problems that passed the screen. The outcome is the final answer's gap closure g on the hidden test
+split. For the van der Pol speed-up, every final was re-timed together (3 interleaved
+repetitions on pinned CPU pairs) and the mean is used. 160 runs, all completed with no errors,
+$126.63. Analysis: `scripts/analyze_study.py` → `runs/st.analysis.txt`.
+
+| problem | flat | single | islands | flat-think | flat-adaptive |
+|---|---|---|---|---|---|
+| van der Pol speed-up (g, mean ± sd) | 1.247 ± 0.136 | 1.225 ± 0.346 | 1.253 ± 0.130 | 1.246 ± 0.106 | 1.228 ± 0.107 |
+| srbench (g, mean ± sd) | 0.408 ± 0.080 | 0.530 ± 0.121 | 0.404 ± 0.070 | 0.419 ± 0.063 | 0.436 ± 0.080 |
+
+Contrasts against flat (D = mean over problems of the standardised difference; Holm across four):
+
+| arm | D (sd units) | 95% CI | p | Holm p | per problem (vdP, srbench) |
+|---|---|---|---|---|---|
+| single | +0.65 | +0.11 to +1.49 | 0.053 | 0.21 | −0.12, +1.43 |
+| islands | −0.01 | −0.44 to +0.42 | 0.97 | 1.00 | +0.03, −0.04 |
+| flat-think | +0.06 | −0.33 to +0.46 | 0.74 | 1.00 | −0.01, +0.13 |
+| flat-adaptive | +0.11 | −0.31 to +0.53 | 0.59 | 1.00 | −0.10, +0.32 |
+
+What it shows, and what it does not:
+
+- **Nothing is established.** With two problems the smallest detectable effect was 0.70 sd.
+- **Single vs team.** One agent did clearly better on equation discovery (+0.12 g, d = +1.43)
+  and about the same on the speed-up (d = −0.12). The single agent's best-so-far was ahead at
+  every matched spend ($0.10 to $0.80) on both problems. Teams finished in 0.4–0.7 h; single
+  agents took 2.0–3.0 h.
+- **Layout and stage allocation.** Islands, think-heavy fixed shares and adaptive allocation
+  all landed within about ±0.4 sd of flat. Effects of that size or smaller cannot be ruled out.
+- **Measurement.** The controlled re-timing gave the same conclusions as the timings taken at
+  the end of each run.
+- **Process failure.** The first re-timing attempt failed: it pinned CPUs 0–11, which this
+  container does not allow. The failure went unnoticed for about 9 hours. It was fixed and
+  re-run (`scripts/study.sh`, `STUDY_SKIP_RUNS=1`). The runs themselves were unaffected.
+- **Why a second study.** The single-agent advantage may depend on the model and on the
+  budget (number of build rounds). With Opus on C2 the team won; with Haiku on equation
+  discovery single won. Study 2 (STUDY2.md) uses Sonnet 5.5 on more problems, all with
+  deterministic scores.
 
 # Benchmark screen (2026-12-28)
 

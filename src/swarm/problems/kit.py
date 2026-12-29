@@ -29,6 +29,36 @@ IO_NAMES = {"open", "exec", "eval", "compile", "__import__", "globals", "locals"
             "breakpoint", "input", "__builtins__", "__loader__", "__spec__"}
 
 
+# Clocks, threads and entropy sources. Ban these (with IO_MODULES) when a search task must give
+# the same answer however busy the machine is: programs then budget by iteration count, not time.
+CLOCK_MODULES = {"time", "datetime", "timeit", "sched", "threading", "_thread", "concurrent",
+                 "selectors", "select", "secrets", "uuid", "queue"}
+CLOCK_NAMES = {"SystemRandom", "urandom", "perf_counter", "process_time", "monotonic",
+               "time_ns", "getrandom"}
+
+# Run first in a harness (before importing program.py) so unseeded randomness is reproducible:
+# random's global state and random.Random() default to seed 0, and so do numpy's legacy global
+# state and default_rng(). Together with PYTHONHASHSEED=0 (set by run_harness) a program that
+# reads no clock gives the same output on every run.
+DETERMINISM_PRELUDE = """
+import random as _random
+_random.seed(0)
+class _SeededRandom(_random.Random):
+    def __init__(self, x=None):
+        super().__init__(0 if x is None else x)
+_random.Random = _SeededRandom
+try:
+    import numpy as _np
+    _np.random.seed(0)
+    _default_rng = _np.random.default_rng
+    def _seeded_rng(seed=None, *a, **k):
+        return _default_rng(0 if seed is None else seed, *a, **k)
+    _np.random.default_rng = _seeded_rng
+except ImportError:
+    pass
+"""
+
+
 def cached_download(url: str, sha256: str, name: str) -> Path:
     """Download `url` once into the cache (SWARM_CACHE, default ~/.cache/swarm-benchmarks) and
     verify its SHA-256. The file is only ever read as data."""
@@ -86,9 +116,13 @@ def run_harness(program: str, harness: str, files: dict[str, str | bytes] | None
         for name, data in (files or {}).items():
             (root / name).write_bytes(data if isinstance(data, bytes) else data.encode("utf-8"))
         env = {"PATH": "/usr/bin:/bin", "HOME": tmp, "LANG": "en_US.UTF-8",
-               "PYTHONDONTWRITEBYTECODE": "1", "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
+               "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0", "OMP_NUM_THREADS": "1",
+               "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
         try:
-            r = subprocess.run([sys.executable, "-I", "-c", harness], cwd=root, env=env,
+            # -s -P instead of -I: the same isolation from user site-packages and the current
+            # directory, but the (minimal, fixed) environment is honoured, so PYTHONHASHSEED and
+            # the BLAS thread limits take effect.
+            r = subprocess.run([sys.executable, "-s", "-P", "-c", harness], cwd=root, env=env,
                                capture_output=True, text=True, timeout=timeout_s)
         except subprocess.TimeoutExpired:
             return None, f"timed out after {timeout_s:g}s"

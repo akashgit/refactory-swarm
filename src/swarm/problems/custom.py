@@ -23,7 +23,7 @@ Optional:
     BEST: float           best known score, shown to agents as a reference
     SCALE: str            "linear" (default) or "log": how analysis scripts measure progress
                           toward BEST (use "log" for multiplicative scores such as speedups)
-    FILES: dict[str, str] files placed next to program.py when it runs and in each agent's scratch
+    FILES: dict[str, str | bytes] files placed next to program.py when it runs and in each agent's scratch
                           directory (input data, instances, ...)
     validate(program) / test(program): hidden graders with the same return convention as
         evaluate. validate is used to pick the final answer among the top candidates (guards
@@ -133,7 +133,7 @@ class FileProblem:
         self.scale = str(getattr(m, "SCALE", "linear"))
         if self.scale not in ("linear", "log"):
             raise ValueError(f"{path}: SCALE must be 'linear' or 'log'")
-        self.files: dict[str, str] = dict(getattr(m, "FILES", {}) or {})
+        self.files: dict[str, str | bytes] = dict(getattr(m, "FILES", {}) or {})
         self._validate = getattr(m, "validate", None)
         self._test = getattr(m, "test", None)
         self.has_holdout = self._validate is not None
@@ -151,8 +151,7 @@ class FileProblem:
             return await _call(self._evaluate, artifact)
         with tempfile.TemporaryDirectory(prefix=f"swarm-{self.name}-") as tmp:
             root = Path(tmp)
-            for name, text in self.files.items():
-                (root / name).write_text(text, encoding="utf-8")
+            _write_files(root, self.files)
             (root / "program.py").write_text(artifact, encoding="utf-8")
             res = await sandbox.run(
                 [sandbox.PYTHON, "-I", str(RUNNER), "program.py", "out.json"],
@@ -179,8 +178,7 @@ class FileProblem:
         return await _call(self._test, artifact) if self._test else None
 
     def workspace(self, root: Path) -> None:
-        for name, text in self.files.items():
-            (root / name).write_text(text, encoding="utf-8")
+        _write_files(root, self.files)
         (root / "README.txt").write_text(
             "Scratch space. program.py written here by run_python is not graded; use evaluate.\n"
         )
@@ -223,3 +221,11 @@ def score(output):
 # def evaluate(program: str):
 #     """Gets program.py's source. Run it in a subprocess with a timeout; return a score."""
 '''
+
+
+def _write_files(root: Path, files: dict[str, str | bytes]) -> None:
+    for name, data in files.items():
+        if isinstance(data, bytes):
+            (root / name).write_bytes(data)
+        else:
+            (root / name).write_text(data, encoding="utf-8")
