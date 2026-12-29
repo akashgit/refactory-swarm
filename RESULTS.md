@@ -1,12 +1,51 @@
 # Swarm Refactory: results
 
-- **Re-assessment** (2026-12-28): top section, supersedes the conclusions below.
+- **Benchmark screen** (2026-12-28): top section; the pre-registered study it feeds is in STUDY.md.
+- **Re-assessment** (2026-12-28): next section, supersedes the conclusions below.
 - **Adaptive allocation check** and **all configurations** (2026-12-28): next two sections. 60 Haiku
   runs, ≈ $48.
 - **Iteration 3** (2026-12-27): Haiku, flat vs single and best-of-n on C2 and C1, $41.69.
 - **Iteration 2** (2026-12-25/26): 33 new C2 runs and 5 screened problems,
   ≈ $915 of model spend at list prices.
 - **Night 1** (2026-12-24/25): below. 31 runs, ≈ $528.
+
+# Benchmark screen (2026-12-28)
+
+Seven new candidate problems (`benchmarks/`), screened for headroom before the study
+(`scripts/screen.sh`, `scripts/analyze_screen.py`, rule fixed in advance in STUDY.md). Each
+problem got one best-of-n run ($0.30, independent first attempts) and two flat runs ($0.80).
+Model: Claude Haiku 5.5; 21 runs, $13.1. g is the gap closed between the seed and `BEST`
+(log scale for speed-ups).
+
+| problem | what it is | median first attempt g | flat finals g | climb | verdict |
+|---|---|---|---|---|---|
+| `srbench` | discover 8 equations from data (LLM-SRBench, LSR-Synth) | 0.33 | 0.55 | +0.22 | **qualifies** |
+| `algotune_ode_stiff_vanderpol` | make a stiff ODE solve faster (AlgoTune) | 0.54 | 1.30 | +0.76 | **qualifies** |
+| `algotune_ode_stiff_robertson` | same family, another ODE | 0.79 | 1.44 | +0.65 | out (first attempt > 0.7) |
+| `ale_ahc039` | contest heuristic, AtCoder AHC039 | 0.87 | 1.02 | +0.15 | out (first attempt > 0.7) |
+| `heurigym_pdptw` | vehicle routing with time windows | 0.99 | 1.00 | +0.01 | out (saturated) |
+| `toml` | TOML 1.0 parser from scratch, hidden tests | 1.00 | 1.00 | 0.00 | out (first attempt perfect) |
+| `commonmark` | CommonMark parser from scratch, hidden tests | none | none | n/a | out (no candidate ever) |
+
+What the screen shows:
+
+- **Haiku 5.5 is strong on well-known tasks.** One build wrote a complete 550-line TOML parser
+  that passes every official test, hidden ones included. A first attempt at the routing problem
+  reached 99% of the best known distances. Problems need either genuinely open-ended scores
+  (speed-ups, equation discovery) or real novelty.
+- **`BEST` can be far below what search reaches.** The speed-up finals (170×–670×) are well past
+  the strong solutions measured when the tasks were wrapped (72×, 90×). Gap closure above 1 is
+  fine for comparisons, but "best known" was not a ceiling.
+- **Framework limit: one response must hold the whole program.** Every CommonMark build hit the
+  64k-token output limit (thinking plus code) on its first turn, so no candidate was ever graded.
+  Large artifacts need multi-turn assembly (write files in parts, then submit), which the build
+  loop does not support yet.
+- **Graders validated before use.** Reference implementations score as expected:
+  - markdown-it-py passes 652/652 CommonMark examples;
+  - tomllib scores 1.0 on toml-test;
+  - the routing verifier matches HeuriGym's own on 150 plans;
+  - the AHC039 generator reproduces the official inputs byte for byte;
+  - the true equations score 0.998 on srbench.
 
 # Re-assessment: what the evidence supports (2026-12-28)
 
