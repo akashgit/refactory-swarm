@@ -1,8 +1,8 @@
 # Study 2: is a team of agents worth it? (pre-registration)
 
-Drafted 2026-12-29, before any Study 2 screen or study run. The problem list and the per-run budget
-are filled in from the pilot and the screen, then this file is committed and pushed before the
-first study run. Later changes are listed under "Deviations" with reasons.
+Drafted 2026-12-29, before any Study 2 screen or study run. **Frozen 2026-12-29 after the screen
+and before the first study run**, with the problem list and per-run budget filled in from the
+pilot and the screen. Later changes are listed under "Deviations" with reasons.
 
 ## Why a second study
 
@@ -138,11 +138,37 @@ lie about their length, and scratch code reading hidden data from disk. Before t
 - **If fewer than 5 problems qualify, the study is not run** and the result is reported as is.
   Bars are not relaxed.
 
+**Screen result** (2026-12-29, tag `s2s`, $67.39; `runs/s2s.analysis.txt`). g is on the visible
+split; each final is a single run.
+
+| problem | median first-attempt g | valid | finals g (team, single) | climb | re-score | verdict |
+|---|---|---|---|---|---|---|
+| vm_sort | 0.00 | 100% | 0.70, 0.69 | +0.70 | 0 | **passes** |
+| job_shop | 0.53 | 100% | 1.05, 1.03 | +0.51 | 0 | **passes** |
+| logic_synth | 0.54 | 100% | 0.96, 0.98 | +0.43 | 0 | **passes** |
+| merge_puzzle | 0.53 | 100% | 0.93, 0.93 | +0.40 | 0 | **passes** |
+| lander | 0.25 | 100% | 0.44, 0.38 | +0.16 | 0 | **passes** |
+| srbench | 0.16 | 100% | 0.32, 0.18 | +0.10 | 0 | fails: climb just under 0.10 |
+| compress_text | 0.80 | 100% | 1.01, 0.95 | +0.18 | 0 | fails: first attempt > 0.70 |
+| cifar10_numpy | 0.81 | 100% | 1.05, 1.01 | +0.22 | 1.14 | fails: first attempt > 0.70; re-scores differ |
+| graph_coloring | 0.97 | 100% | 1.14, 1.14 | +0.17 | 0 | fails: first attempt > 0.70 |
+
+- **K = 5 problems qualify:** vm_sort, job_shop, logic_synth, merge_puzzle, lander. They are all
+  in different families.
+- **cifar10_numpy's** single-run final uses about 40 s of CPU against a 40 s limit, so it was invalid
+  on 2 of 3 re-scorings. CPU-time limits cannot repeat exactly. None of the five qualifying problems
+  has one.
+- **Headroom.** g can exceed 1, because `BEST` is our reference rather than an optimum. job_shop's
+  ceiling (LB/makespan = 1) is at g ≈ 1.49.
+
 ## Runs
 
 - Two arms: `team` (`--layout flat --agents 4`) and `single` (`--layout single`). Both use Sonnet
   5.5, `--effort build=low`, budget B = $3, seeds 200 upward (the same seeds in both arms), and
   `--max-wall 21600` as a safety stop only.
+- **As frozen:** K = 5 and n = 14, which means seeds 200–213 and 140 runs (tag `s2`, run names
+  `s2-<problem>-<arm>-s<seed>`). The jobs file is
+  `python3 scripts/s2_jobs.py --prefix s2 --problems benchmarks/vm_sort.py,benchmarks/job_shop.py,benchmarks/logic_synth.py,benchmarks/merge_puzzle.py,benchmarks/lander.py --arms single,team --seeds 200-213 --budget 3`.
 - **Runs per arm per problem:** n = min(16, ⌊$432 / (2 · K · B)⌋), where K is the number of
   qualifying problems. That is 12 for K = 6 and 14 for K = 5. The study's total is capped by the
   approved budget (below).
@@ -176,8 +202,8 @@ lie about their length, and scratch code reading hidden data from disk. Before t
      **problem-dependent**.
    - If not established, the interval is reported as the bound on the quality difference, with
      the detectable size.
-4. **Power:** with n·K = 72 runs per arm (K = 6, n = 12; 70 for K = 5), the smallest effect
-   detectable at 80% power is about 2.8·√(2/72) = 0.47 sd. For scale, Study 1 found 0.65 and Opus C2 about 0.7. The analysis code is
+4. **Power:** with n·K = 70 runs per arm (K = 5, n = 14), the smallest effect detectable at 80%
+   power is about 2.8·√(2/70) = 0.47 sd. For scale, Study 1 found 0.65 and Opus C2 about 0.7. The analysis code is
    checked on simulated data with planted and null effects (`tests/test_analyze_study2.py`).
 
 **Secondary (descriptive, no tests):**
@@ -215,11 +241,10 @@ Approved: cap raised from $1300 to $1750 on 2026-12-29, which leaves about $595 
 | item | cost |
 |---|---|
 | pilot and effort calibration (spent) | $15.5 |
-| screen: stage 1, 9 × $1.50 | about $14 |
-| screen: stage 2, up to 9 × 2 × $3 | up to $54 |
-| study at B = $3, K = 6, n = 12 (144 runs) | about $432 |
+| screen, both stages (spent) | $67.4 |
+| study at B = $3, K = 5, n = 14 (140 runs) | about $420 |
 | margin for in-flight overshoot | about $30 |
-| **total** | **about $546 of $595** |
+| **total** | **about $533 of $595** |
 
 ## Deviations
 
@@ -232,3 +257,8 @@ Changes made after this file was first drafted, all before any screen or study r
 - **Runs per arm** follow from B: 12 for K = 6 (was 8), 14 for K = 5 (was 10).
 - **Candidate swaps:** `fmnist_numpy` → `cifar10_numpy`, `msa` → `logic_synth` (see "Problems").
 - **Grader hardening and OS isolation** (see "Grader integrity").
+- **The two screen stages ran at the same time.** Stage 2 ran for all 9 candidates instead of only
+  the stage-1 passers, to save about an hour of wall time.
+  - The rules were applied exactly as written, and stage-2 results of stage-1 failures were not
+    used.
+  - The cost ($67.39) stayed within the screen's budgeted maximum.
