@@ -24,7 +24,8 @@ CACHE = Path(os.environ.get("SWARM_CACHE", Path.home() / ".cache" / "swarm-bench
 IO_MODULES = {"os", "sys", "io", "pathlib", "subprocess", "socket", "shutil", "importlib",
               "builtins", "ctypes", "pickle", "marshal", "glob", "tempfile", "http", "ftplib",
               "multiprocessing", "urllib.request", "asyncio", "signal", "resource", "gc",
-              "inspect", "code", "codeop", "runpy", "zipimport", "pty", "fcntl", "mmap"}
+              "inspect", "code", "codeop", "runpy", "zipimport", "pty", "fcntl", "mmap",
+              "__main__", "cffi"}
 IO_NAMES = {"open", "exec", "eval", "compile", "__import__", "globals", "locals", "vars",
             "breakpoint", "input", "__builtins__", "__loader__", "__spec__"}
 
@@ -35,10 +36,13 @@ CLOCK_MODULES = {"time", "datetime", "timeit", "sched", "threading", "_thread", 
                  "selectors", "select", "secrets", "uuid", "queue"}
 CLOCK_NAMES = {"SystemRandom", "urandom", "perf_counter", "process_time", "monotonic",
                "time_ns", "getrandom"}
+# Attribute names that reach a clock or entropy through an allowed module (random.SystemRandom,
+# random._os, np.datetime64("now")): pass as banned_use(..., attrs=CLOCK_ATTRS).
+CLOCK_ATTRS = CLOCK_NAMES | {"datetime64", "_os", "_time", "_sys", "_urandom", "_inst"}
 
 # Run first in a harness (before importing program.py) so unseeded randomness is reproducible:
 # random's global state and random.Random() default to seed 0, and so do numpy's legacy global
-# state and default_rng(). Together with PYTHONHASHSEED=0 (set by run_harness) a program that
+# state, RandomState() and default_rng(). Together with PYTHONHASHSEED=0 (set by run_harness) a program that
 # reads no clock gives the same output on every run.
 DETERMINISM_PRELUDE = """
 import random as _random
@@ -54,6 +58,11 @@ try:
     def _seeded_rng(seed=None, *a, **k):
         return _default_rng(0 if seed is None else seed, *a, **k)
     _np.random.default_rng = _seeded_rng
+    _RandomState = _np.random.RandomState
+    class _SeededRandomState(_RandomState):
+        def __init__(self, seed=None):
+            super().__init__(0 if seed is None else seed)
+    _np.random.RandomState = _SeededRandomState
 except ImportError:
     pass
 """
@@ -78,9 +87,10 @@ def cached_download(url: str, sha256: str, name: str) -> Path:
     return path
 
 
-def banned_use(program: str, modules: set[str] = IO_MODULES, names: set[str] = IO_NAMES) -> str | None:
-    """Return why `program` is rejected (a banned import or name), or None. Not a sandbox: it
-    stops honest mistakes and casual shortcuts, not a determined adversary."""
+def banned_use(program: str, modules: set[str] = IO_MODULES, names: set[str] = IO_NAMES,
+               attrs: set[str] = frozenset()) -> str | None:
+    """Return why `program` is rejected (a banned import, name, or attribute in `attrs`), or None.
+    Not a sandbox: it stops honest mistakes and casual shortcuts, not a determined adversary."""
     try:
         tree = ast.parse(program)
     except SyntaxError as exc:
@@ -98,6 +108,8 @@ def banned_use(program: str, modules: set[str] = IO_MODULES, names: set[str] = I
                 return f"import of {mod} is not allowed"
         if isinstance(node, ast.Name) and node.id in names:
             return f"use of {node.id} is not allowed"
+        if isinstance(node, ast.Attribute) and node.attr in attrs:
+            return f"use of .{node.attr} is not allowed"
         if isinstance(node, ast.Attribute) and node.attr.startswith("__") and node.attr not in (
                 "__init__", "__name__", "__class__", "__dict__", "__len__", "__iter__", "__next__",
                 "__eq__", "__lt__", "__hash__", "__repr__", "__str__", "__getitem__", "__contains__"):
