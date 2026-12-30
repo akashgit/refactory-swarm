@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 dist/
 runs/
+
+# private design notes, kept locally
+research/

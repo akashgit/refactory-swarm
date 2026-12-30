@@ -1,5 +1,5 @@
 #!/bin/sh
-# The pre-registered study (STUDY.md), run on the remote CPU workspace from the repo root.
+# The pre-registered study (docs/study1.md), run on the remote CPU workspace from the repo root.
 #
 #   STUDY_SEEDS="100 ... 115" setsid -f sh scripts/study.sh > runs/st.queue.log 2>&1
 #   (STUDY_SKIP_RUNS=1 redoes only the re-scoring and analysis)

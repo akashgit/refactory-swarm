@@ -3,11 +3,11 @@
 - **Synthesis across all studies** (2026-12-29): next section. This is the current assessment. It
   supersedes the 2026-12-28 re-assessment and every earlier headline.
 - **Study 2** (2026-12-29):
-  - Pre-registered in STUDY2.md (frozen before the first study run) and confirmatory.
+  - Pre-registered in docs/study2.md (frozen before the first study run) and confirmatory.
   - Sonnet 5.5, a team of 4 vs one agent at $3 per run, on 5 screened problems, 140 runs, $419.84.
   - No quality difference detected. The team is about 3.6× faster.
 - **Study 1** (2026-12-29):
-  - Pre-registered (STUDY.md): Haiku, 2 problems, 160 runs, $126.63.
+  - Pre-registered (docs/study1.md): Haiku, 2 problems, 160 runs, $126.63.
   - Exploratory: two problems cannot support general claims.
 - **Benchmark screen** (2026-12-28): it chose Study 1's problems.
 - **Re-assessment** (2026-12-28): superseded by the synthesis.
@@ -125,7 +125,7 @@ review should matter more. "No gain detected" here means "not yet given a real c
 
 # Study 2: team of 4 vs one agent, Claude Sonnet 5.5 (2026-12-29; pre-registered, confirmatory)
 
-**Question** (STUDY2.md, frozen before the first study run): at equal dollars, does a team of 4
+**Question** (docs/study2.md, frozen before the first study run): at equal dollars, does a team of 4
 agents on one shared board (`flat`) end with better hidden-test answers than one agent (`single`)?
 
 **Answer: no difference was detected, and the team was about 3.6× faster.** By the outcome table fixed in
@@ -147,7 +147,7 @@ below.
   - The pre-registered audit of all 6,646 graded programs (`scripts/audit_programs.py`) flagged
     no final. Of all graded programs, 47 broke the import rules and had been rejected by the graders.
 - **Integrity:** before the study, two red teams attacked the graders. Every hole they found was
-  fixed, and candidate code ran isolated (STUDY2.md, "Grader integrity").
+  fixed, and candidate code ran isolated (docs/study2.md, "Grader integrity").
 
 ## Primary result
 
@@ -188,7 +188,7 @@ n = 14 per cell.
   and neither led consistently. At 1/8 of the budget the single agent led on 3 of 5 problems; at
   the full budget the team led on 2.
 
-## Before the study: pilot, effort and screen (details in STUDY2.md)
+## Before the study: pilot, effort and screen (details in docs/study2.md)
 
 - **Pilot.** At Sonnet's default build effort (`high`), one build cost about $1.05. At `low` it cost
   $0.11, and the one calibration run at `low` scored no worse than the default-effort team run.
@@ -222,7 +222,7 @@ n = 14 per cell.
 
 # Study 1: team vs single, layout and stage allocation (2026-12-29; exploratory)
 
-Pre-registered in STUDY.md. Claude Haiku 5.5, $0.80 per run, 16 runs per arm on each of the two
+Pre-registered in docs/study1.md. Claude Haiku 5.5, $0.80 per run, 16 runs per arm on each of the two
 problems that passed the screen. The outcome is the final answer's gap closure g on the hidden test
 split. For the van der Pol speed-up, every final was re-timed together (3 interleaved
 repetitions on pinned CPU pairs) and the mean is used. 160 runs, all completed with no errors,
@@ -258,13 +258,13 @@ What it shows, and what it does not:
   re-run (`scripts/study.sh`, `STUDY_SKIP_RUNS=1`). The runs themselves were unaffected.
 - **Why a second study.** The single-agent advantage may depend on the model and on the
   budget (number of build rounds). With Opus on C2 the team won; with Haiku on equation
-  discovery single won. Study 2 (STUDY2.md) uses Sonnet 5.5 on more problems, all with
+  discovery single won. Study 2 (docs/study2.md) uses Sonnet 5.5 on more problems, all with
   deterministic scores.
 
 # Benchmark screen (2026-12-28)
 
 Seven new candidate problems (`benchmarks/`), screened for headroom before the study
-(`scripts/screen.sh`, `scripts/analyze_screen.py`, rule fixed in advance in STUDY.md). Each
+(`scripts/screen.sh`, `scripts/analyze_screen.py`, rule fixed in advance in docs/study1.md). Each
 problem got one best-of-n run ($0.30, independent first attempts) and two flat runs ($0.80).
 Model: Claude Haiku 5.5; 21 runs, $13.1. g is the gap closed between the seed and `BEST`
 (log scale for speed-ups).
@@ -638,7 +638,7 @@ and 5.46 → 5.84 at N=101 in 45 s.
 # Night 1 (2026-12-24/25)
 
 Status: **complete** for the first night (31 runs, ≈ $528 of model spend at list prices).
-Design: `PROPOSAL.md` (§6 = revisions from these results). Raw runs: `runs/<name>/`
+Design: `docs/design.md` (§6 = revisions from these results). Raw runs: `runs/<name>/`
 (events.jsonl, summary.json, final artifact). Prototype fixes: git branch `next`
 (worktree `../refactory-swarm-next`).
 

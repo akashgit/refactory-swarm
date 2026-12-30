@@ -6,7 +6,7 @@ pilot and the screen. Later changes are listed under "Deviations" with reasons.
 
 ## Why a second study
 
-Study 1 (STUDY.md; RESULTS.md, top section) used Claude Haiku 5.5 on two problems:
+Study 1 (docs/study1.md; RESULTS.md, top section) used Claude Haiku 5.5 on two problems:
 - One agent beat a 6-agent team on equation discovery (d = +1.43) and tied on a speed-up
   (d = −0.12); overall D = +0.65 sd, p = 0.053, not established.
 - Teams were about 5× faster in wall time.

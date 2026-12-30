@@ -1,6 +1,7 @@
 # Swarm Refactory: proposal (v0, 2026-12-24)
 
-Background and evidence: `research/00-synthesis.md`.
+The proposal as written on the first day, with revisions appended as evidence came in. Current
+results: `RESULTS.md`.
 
 ## 1. Thesis
 
@@ -103,7 +104,7 @@ lines; porting back into Refactory as a `Package.strategies` method is step 5 be
 
 ## 3. Problems for the first experiments
 
-1. **Flora's math tasks** (Jia et al. 2026; scorers and best-known values copied from
+1. **Math discovery tasks** (Jia et al. 2026, arXiv 2612.36303; scorers and best-known values copied from
    `refactory_packages/discovery_math`): Heilbronn (13 points, convex), C2 autocorrelation, circle
    packing (26). Circle packing is near ceiling for a good harness, so it is a sanity check; Heilbronn
    and C2 have headroom. Cheap numeric verifier, no holdout (the objective is the objective).
@@ -137,7 +138,7 @@ takeover events; dollars per improvement.
 3. Then: a weak-verifier phase (design documents judged by tournament, Co-Scientist style) to test
    the swarm where Refactory's research/design stages actually live.
 4. Then: scale (hundreds of concurrent agents): a queue-based runtime with a content-addressed
-   artifact store (the vault's Factory Ledger), cheaper models as workers under stronger judges.
+   artifact store, cheaper models as workers under stronger judges.
 5. Port the winning arrangement into Refactory v2 as an outer-loop method
    (`Package.strategies`), so it can search over harnesses as well as solutions.
 

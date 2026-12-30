@@ -1,4 +1,4 @@
-"""The pre-registered analysis in STUDY.md.
+"""The pre-registered analysis in docs/study1.md.
 
 Runs are named st-<problem>-<arm>-s<seed>. Outcome: the final answer's hidden test score, from a
 re-scoring file when given (REEVAL_GRADER=test output, rows {run, mean}) and otherwise from the run's

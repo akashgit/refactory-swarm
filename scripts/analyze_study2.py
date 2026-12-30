@@ -1,4 +1,4 @@
-"""The pre-registered analysis of Study 2 (STUDY2.md): one agent (`single`) vs a team (`team`).
+"""The pre-registered analysis of Study 2 (docs/study2.md): one agent (`single`) vs a team (`team`).
 
 Runs are named <PREFIX>-<problem>-<single|team>-s<seed>. Outcome: the final answer's hidden test
 score from the batch re-scoring file (rows {run, mean, scores, valid}), as gap closure
@@ -48,7 +48,7 @@ def load(root: Path, prefix: str, reeval: dict[str, dict]):
         row = reeval.get(d.name)
         test = None
         # Graders are deterministic: a final whose re-scorings differ used a clock or entropy
-        # source the static checks missed, and counts as the seed (STUDY2.md).
+        # source the static checks missed, and counts as the seed (docs/study2.md).
         if row is not None and all(row.get("valid", [True])) and (
                 len(set(row.get("scores") or [row["mean"]])) == 1):
             test = row["mean"]

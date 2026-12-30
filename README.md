@@ -1,16 +1,32 @@
 # Swarm Refactory
 
-A swarm version of [Refactory](https://github.com/boston-harness-group/refactory): a team of
-identical agents works a problem through Refactory's stages (research, strategize, build, review).
-The stages are task types any agent can take, not specialist agents. How the agents are arranged
-and how their time is split across stages are both configurable.
+A team of identical Claude agents works your problem through the stages of
+[Refactory](https://github.com/boston-harness-group/refactory): research, strategize, build and
+review. It runs under a hard dollar budget. You bring a problem: a statement, a starting program
+and an automatic grader. You get back the best program found and a full log of the run.
 
-**Status: research prototype, early evidence.** The framework works end to end and every
-configuration below runs. The evidence about *which* configuration is best is weak (see
-[What the experiments do and do not show](#what-the-experiments-do-and-do-not-show)): about 200
-runs, but only one problem (C2) on which configurations could separate at all, and too few runs
-per configuration to detect differences of the size that turned up. `flat` is the default because
-it is the simplest layout that iterates, not because it was shown to beat the others.
+The stages are task types that any agent can take, not specialist agents. How the agents are
+arranged, and how their time is split across stages, are both configurable.
+
+**What the experiments show** (more than 500 runs with Claude Opus, Sonnet and Haiku; details in
+[`RESULTS.md`](RESULTS.md)):
+- **Speed.** A team of 4 matches one agent's quality at the same price and finishes about 3.6×
+  sooner. This comes from a pre-registered study: Sonnet 5.5, 5 problems, 140 runs.
+- **Iteration.** Agents iterating on shared work beat independent attempts at equal dollars.
+- **Not shown.** That a team gives *better* answers in general: it depends on the problem. Also,
+  no layout or stage-allocation policy has been shown to beat another.
+
+**Status:** research prototype. Everything below runs, has tests, and has been used in the
+studies. It has been tested on optimisation, search, control and synthesis problems with
+automatic scores, not yet on everyday software tasks.
+
+| document | for |
+|---|---|
+| [`AGENTS.md`](AGENTS.md) | coding agents (and people) using the repo: setup, problem files, safety, config, outputs |
+| [`RESULTS.md`](RESULTS.md) | every experiment, newest first; the top section is the current assessment |
+| [`docs/study2.md`](docs/study2.md), [`docs/study1.md`](docs/study1.md) | the two pre-registered study protocols |
+| [`docs/design.md`](docs/design.md) | the original design proposal and its revisions |
+| [`docs/status.md`](docs/status.md) | where the project stands and the open questions |
 
 ## Use it with a coding agent
 
@@ -82,8 +98,10 @@ grader that runs candidates in separate processes so they cannot cheat).
 
 This is not a hardened sandbox; use a container or VM if that matters.
 
-**Benchmarks:** `benchmarks/` holds the graders used for Study 2. Each has hidden validate and test
-splits, exactly repeatable scores and tests against known exploits:
+**Benchmarks:** `benchmarks/` holds the graders screened for Study 2. Each has:
+- hidden validate and test splits;
+- exactly repeatable scores;
+- tests against known exploits.
 
 | problem | task |
 |---|---|
@@ -99,6 +117,13 @@ splits, exactly repeatable scores and tests against known exploits:
 
 Run one with `uv run swarm run --problem benchmarks/job_shop.py --budget 3 ...`.
 `src/swarm/problems/kit.py` has the helpers for writing graders like these.
+
+The folder also holds the earlier Study 1 candidates. They are less hardened: they run in a
+separate process but have no import allowlist.
+- `algotune_ode_stiff_vanderpol` and `algotune_ode_stiff_robertson` (speed-ups);
+- `ale_ahc039` (a contest heuristic);
+- `heurigym_pdptw` (vehicle routing);
+- `toml` and `commonmark` (parsers with hidden tests).
 
 ## How it works
 
@@ -116,18 +141,17 @@ with their lineage, and reviews, all visible to every agent on it.
 
 ### Layouts (how agents are arranged)
 
-| layout | what it is | evidence so far (C2 only) |
+| layout | what it is | evidence so far |
 |---|---|---|
-| `flat` (default) | all agents share one board | the reference; simplest layout that iterates |
-| `islands` | agents split into isolated groups, each with its own board and angle of attack | no difference from flat detected (tests could only detect large ones) |
-| `swarm` | islands + a coordinator: distils lessons, passes them (and optionally each group's best result) to the next group, moves agents to the improving group, restarts stalled groups | no difference from flat detected (same caveat) |
-| `single` | one agent does every stage itself | similar final quality, about 5× the wall time; ahead early in a run, slightly behind at the end (not significant) |
-| `best-of-n` | independent attempts that share nothing, keep the best (baseline) | clearly worst: the one robust result |
+| `flat` (default, 4 agents) | all agents share one board | the reference; simplest layout that iterates |
+| `islands` | agents split into isolated groups, each with its own board and angle of attack | no difference from flat detected in three rounds (Opus, Haiku; differences under about 0.4 sd not ruled out) |
+| `swarm` | islands + a coordinator: distils lessons, passes them (and optionally each group's best result) to the next group, moves agents to the improving group, restarts stalled groups | no difference from flat detected (C2 only) |
+| `single` | one agent does every stage itself | same quality as a team of 4 in the pre-registered study, at 3–4× the wall time; better or worse on some single problems in earlier rounds |
+| `best-of-n` | independent attempts that share nothing, keep the best (baseline) | clearly worst every time it was tested |
 
 Islands and the swarm coordinator come from evolutionary search (island models keep
-sub-populations diverse so the whole team does not converge on one idea). They have only been
-tested on one problem, where a single shared board did about as well; whether they help where
-diversity matters more is open.
+sub-populations diverse so the whole team does not converge on one idea). In our tests a single
+shared board did about as well. Whether they help where diversity matters more is open.
 
 ### Stage allocation (how agent time is split across stages)
 
@@ -135,7 +159,7 @@ diversity matters more is open.
 |---|---|
 | `rules` (default) | research once, keep two strategies open, review about one strong candidate per three builds, otherwise build |
 | `fixed` | target shares of tasks, e.g. `shares = { research = 0.05, strategize = 0.15, build = 0.55, review = 0.25 }`; each free agent takes the feasible stage furthest below its share |
-| `adaptive` | one up-front model call rates how much this problem needs each stage (0–3) and sets starting shares; during the run, research and strategy get more agents while the board is stalled, review gets more while builds keep failing (build never drops below 40%). Untested where it should matter: on the two (similar) problems tried, the up-front call gave the same ratings every time, and no difference from `rules` was detected |
+| `adaptive` | one up-front model call rates how much this problem needs each stage (0–3) and sets starting shares; during the run, research and strategy get more agents while the board is stalled, review gets more while builds keep failing (build never drops below 40%). No gain detected in three tests on four problems. But its ratings barely varied (builds got 61–80% of tasks every time), so it is untested where stage needs really differ |
 
 Per-stage models and effort: `[models] review = "claude-opus-5-5"`, `[effort] build = "high"`
 (or `--route review=... --effort build=...`), e.g. a cheap builder with a stronger reviewer.
@@ -190,9 +214,11 @@ current assessment.
 ## Models and cost
 
 The Claude API by default; Google Vertex AI when `ANTHROPIC_VERTEX_PROJECT_ID` is set
-(`src/swarm/llm.py`). Experiments used `claude-opus-5-5` (default) and `claude-haiku-5-5`
-(~1/50 of Opus's cost per candidate; it runs the whole loop, but a $0.80 Haiku run ends below a
-$25 Opus run).
+(`src/swarm/llm.py`). Experiments used three models:
+- `claude-opus-5-5` (the default);
+- `claude-sonnet-5-5` with `--effort build=low`, about $0.11 per build;
+- `claude-haiku-5-5`, about 1/50 of Opus's cost per candidate. It runs the whole loop, but a $0.80
+  Haiku run ends below a $25 Opus run.
 Refusals fall back to `claude-opus-4-8` through the SDK's client-side fallback middleware. Dollar
 figures use Anthropic list prices as an estimate; the budget is enforced with per-task
 reservations.
@@ -232,14 +258,12 @@ src/swarm/
   problems/      custom.py (your own problem files), math_tasks.py (c1, c2, c3, erdos,
                  circle_packing, heilbronn, merit*), java_build/ (30 verified build trees)
   report.py, mock.py, sandbox.py, store.py
+benchmarks/      graders with hidden splits (Studies 1 and 2), each with tests
 examples/        one config per tested configuration; problems/ has example problem files
 scripts/         experiment queues and analyses behind RESULTS.md
-research/        dossiers on re:factory v1, Refactory v2, named works, swarm literature
 tests/           pytest suite (no model calls)
+docs/            design proposal, study protocols, project status
 ```
-
-Design and evidence: `PROPOSAL.md`, `research/00-synthesis.md`. Experiment log: `STATUS.md`.
-Guide for coding agents: `AGENTS.md`.
 
 ## License
 

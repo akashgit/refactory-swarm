@@ -1,4 +1,4 @@
-"""Write a run_queue jobs file for Study 2 (STUDY2.md): pilot, screen stages or the study.
+"""Write a run_queue jobs file for Study 2 (docs/study2.md): pilot, screen stages or the study.
 
 Run names are <PREFIX>-<problem>-<arm>-s<seed>. Arms:
   team    flat layout, 4 agents   (4 CPUs)
@@ -29,7 +29,7 @@ ap.add_argument("--budget", type=float, required=True)
 ap.add_argument("--model", default="claude-sonnet-5-5")
 ap.add_argument("--mock", action="store_true")
 ap.add_argument("--effort", default="build=low",
-                help="comma-separated stage=level for every arm (STUDY2.md: build=low)")
+                help="comma-separated stage=level for every arm (docs/study2.md: build=low)")
 ap.add_argument("--max-wall", type=int, default=21600, help="safety stop per run, seconds")
 opt = ap.parse_args()
 

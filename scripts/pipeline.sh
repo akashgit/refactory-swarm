@@ -1,5 +1,5 @@
 #!/bin/bash
-# Self-completing experiment pipeline for the remote CPU workspace (STUDY2.md). From the repo root:
+# Self-completing experiment pipeline for the remote CPU workspace (docs/study2.md). From the repo root:
 #
 #   PIPELINE_CRED=<RAM-only credential file, deleted on exit> \
 #   PIPELINE_ANALYZE="<command whose output becomes runs/TAG.analysis.txt>" \

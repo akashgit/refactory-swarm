@@ -88,7 +88,7 @@ def resolve(spec: dict[str, Any]) -> RunConfig:
     if spec.get("islands") is not None or spec.get("slots") is not None:  # legacy flags
         islands, slots = spec.get("islands") or 3, spec.get("slots") or 2
     else:
-        # 4 for one board: the team size Study 2 tested (STUDY2.md); 6 = 3 groups of 2 otherwise
+        # 4 for one board: the team size Study 2 tested (docs/study2.md); 6 = 3 groups of 2 otherwise
         agents = int(spec.get("agents") or (6 if layout in ("islands", "swarm") else 4))
         if layout in ("islands", "swarm"):
             groups = int(spec.get("groups") or 3)

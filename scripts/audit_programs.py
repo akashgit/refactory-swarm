@@ -1,4 +1,4 @@
-"""Audit every candidate program of a batch for rule-evading code (STUDY2.md, secondary analyses).
+"""Audit every candidate program of a batch for rule-evading code (docs/study2.md, secondary analyses).
 
 For each run <RUNS>/<PREFIX>-*, checks every graded program (objects/<sha> of each candidate
 event) and the final answer (final_program.py) against kit.strict_use and a list of patterns that

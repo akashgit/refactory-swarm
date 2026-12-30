@@ -1,4 +1,4 @@
-"""Time and re-check benchmark graders on the machine that will grade them (Gate 1 of STUDY2.md).
+"""Time and re-check benchmark graders on the machine that will grade them (Gate 1 of docs/study2.md).
 
 For each benchmarks/<name>.py, grades SEED and the OBVIOUS and REFERENCE programs from
 tests/test_bench_<name>.py with evaluate, validate and test, twice each, and reports the score,

@@ -232,8 +232,10 @@ src/swarm/
   problems/       custom.py (problem files), math_tasks.py, java_build/
   sandbox.py      subprocess runner for candidate code
   mock.py         model-free agent for tests
+benchmarks/       graders with hidden splits (worked examples of grader hardening)
 tests/            pytest suite, no model calls (`uv run pytest -q`)
 scripts/          experiment queues and analyses behind RESULTS.md
+docs/             design proposal, study protocols, project status
 ```
 
 Conventions:

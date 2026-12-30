@@ -1,4 +1,4 @@
-"""Study 2 headroom screen (STUDY2.md), with Claude Sonnet 5.5. Rules fixed before any screen data.
+"""Study 2 headroom screen (docs/study2.md), with Claude Sonnet 5.5. Rules fixed before any screen data.
 
 Stage 1 (runs s2a-<problem>-bon-s1, best-of-n): each build is an independent first attempt (its
   best valid candidate). Passes if the median first-attempt gap closure g <= 0.70 (valid attempts)
@@ -107,7 +107,7 @@ def main() -> None:
             fams.add(r[1])
     print(f"\nQUALIFYING ({len(chosen)}): {', '.join(chosen) or 'none'}")
     if len(chosen) < 5:
-        print("Fewer than 5 problems qualify: per STUDY2.md, stop and report; no study runs.")
+        print("Fewer than 5 problems qualify: per docs/study2.md, stop and report; no study runs.")
 
 
 if __name__ == "__main__":
