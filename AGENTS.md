@@ -193,9 +193,19 @@ runs: run-to-run variation is large. What we learned the hard way:
 - **Iterating vs independent attempts.** Agents iterating on shared work beat independent attempts
   that share nothing (`best-of-n`) at equal dollars.
 
+**Mixed (exploratory rounds before Study 2):**
+- The team led single in 8 of 11 problem × model comparisons.
+- It was clearly ahead only on C2, with Opus (d ≈ +1.1) and with Haiku (d ≈ +0.7). There the
+  single agent plateaued while the team kept climbing.
+- It was clearly behind on equation discovery with Haiku (d ≈ −1.4).
+- Do not tell users the team gives better answers.
+
 **Not established:**
 - A quality difference between team and single smaller than the interval above.
+- Whether bigger budgets favour the team.
 - That any layout or stage policy beats another.
+  - Adaptive allocation: no gain detected in three tests.
+  - But its ratings barely varied by problem, so it has not had a real test.
 - Anything about software tasks, other models or other budgets.
 
 **Practical:**

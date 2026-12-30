@@ -1,20 +1,127 @@
 # Swarm Refactory: results
 
-- **Study 2** (2026-12-29): top section, and the current assessment.
+- **Synthesis across all studies** (2026-12-29): next section. This is the current assessment. It
+  supersedes the 2026-12-28 re-assessment and every earlier headline.
+- **Study 2** (2026-12-29):
   - Pre-registered in STUDY2.md (frozen before the first study run) and confirmatory.
   - Sonnet 5.5, a team of 4 vs one agent at $3 per run, on 5 screened problems, 140 runs, $419.84.
-  - **No quality difference detected. The team is about 3.6× faster.**
-- **Study 1** (2026-12-29): next section.
+  - No quality difference detected. The team is about 3.6× faster.
+- **Study 1** (2026-12-29):
   - Pre-registered (STUDY.md): Haiku, 2 problems, 160 runs, $126.63.
   - Exploratory: two problems cannot support general claims.
-- **Benchmark screen** (2026-12-28): next section; it chose Study 1's problems.
-- **Re-assessment** (2026-12-28): next section, supersedes the conclusions below.
-- **Adaptive allocation check** and **all configurations** (2026-12-28): next two sections. 60 Haiku
-  runs, ≈ $48.
+- **Benchmark screen** (2026-12-28): it chose Study 1's problems.
+- **Re-assessment** (2026-12-28): superseded by the synthesis.
+- **Adaptive allocation check** and **all configurations** (2026-12-28): 60 Haiku runs, ≈ $48.
 - **Iteration 3** (2026-12-27): Haiku, flat vs single and best-of-n on C2 and C1, $41.69.
-- **Iteration 2** (2026-12-25/26): 33 new C2 runs and 5 screened problems,
-  ≈ $915 of model spend at list prices.
-- **Night 1** (2026-12-24/25): below. 31 runs, ≈ $528.
+- **Iteration 2** (2026-12-25/26): 33 new C2 runs and 5 screened problems, ≈ $915 of model spend at
+  list prices.
+- **Night 1** (2026-12-24/25): 31 runs, ≈ $528.
+
+# Synthesis: what all the studies show (2026-12-29)
+
+No new runs: every number comes from the sections below.
+- **Scale:** more than 500 runs, ≈ $1,650 of model spend, three models.
+- **Rounds:**
+  - Night 1 and iteration 2: Opus 5.5, $25 per run.
+  - Iteration 3, all-configurations and the adaptive check: Haiku 5.5, $0.80 per run.
+  - Study 1: Haiku, pre-registered.
+  - Study 2: Sonnet 5.5, $3 per run, pre-registered and confirmatory.
+
+## Team vs one agent: every comparison
+
+d is team − single in run-to-run standard deviations; positive means the team was better.
+
+| round | model, $ per run | problem | team | single | d | n team / single | p | note |
+|---|---|---|---|---|---|---|---|---|
+| Night 1 | Opus, $25 | C2 | 0.9821 | 0.9861 | – (n = 1) | 3 / 1 | – | confounded: the single run ran mostly alone, on a less loaded machine |
+| Iteration 2 | Opus, $25 | C2 | 0.9880 | 0.9830 | **+1.1** | 6 / 9 | 0.03 (one-sided, uncorrected) | every parallel arm beat single on mean |
+| Iteration 3 and later, pooled | Haiku, $0.80 | C2 | 0.9803 | 0.9767 | **+0.66** | 16 / 10 | 0.06 (uncorrected) | |
+| Iteration 3 | Haiku, $0.80 | C1 | 0.9995 | 0.9993 | ≈ 0 | 12 / 6 | 0.20 | at the ceiling |
+| Study 1 | Haiku, $0.80 | van der Pol speed-up | 1.247 | 1.225 | +0.12 | 16 / 16 | | pre-registered |
+| Study 1 | Haiku, $0.80 | equation discovery | 0.408 | 0.530 | **−1.43** | 16 / 16 | | pre-registered |
+| Study 2 | Sonnet, $3 | job_shop | 0.971 | 0.970 | +0.09 | 14 / 14 | | confirmatory |
+| Study 2 | Sonnet, $3 | lander | 0.415 | 0.407 | +0.08 | 14 / 14 | | |
+| Study 2 | Sonnet, $3 | logic_synth | 0.920 | 0.918 | +0.03 | 14 / 14 | | |
+| Study 2 | Sonnet, $3 | merge_puzzle | 0.878 | 0.863 | +0.34 | 14 / 14 | | |
+| Study 2 | Sonnet, $3 | vm_sort | 0.631 | 0.635 | −0.06 | 14 / 14 | | |
+
+Study 2 combined: d = +0.10 (95% interval −0.26 to +0.44), p = 0.56.
+
+What this says:
+1. **Usually ahead, not always, and never established in general.**
+   - The team was ahead in 8 of 11 comparisons, one of them C1's tie at the ceiling.
+   - Each pre-registered study averaged differently. Study 1 (Haiku, two problems) leaned to
+     single: D = +0.65 sd for single, p = 0.053, Holm p = 0.21. Study 2 (Sonnet, five problems)
+     came out near zero.
+   - Leaving out confounded night 1, three differences are large (|d| ≥ 0.6). Two favour the
+     team, both on the same problem (C2, with Opus and with Haiku). One favours the single agent
+     (equation discovery with Haiku).
+   - Across five new problems with Sonnet, the confirmatory average is close to zero.
+2. **"With Opus the team was better" is true for C2 in the controlled round.**
+   - Iteration 2 used pinned CPUs and re-scored every final together. Flat beat single by +0.0050
+     (d ≈ +1.1), and every parallel arm beat single on mean.
+   - The single agent plateaued after about $6 of its $25, while the teams kept climbing.
+   - C2 was the only Opus problem with headroom: Heilbronn, circle packing and Java build could not
+     separate any arms. So there is no Opus evidence either way on other problems.
+3. **Whether the team wins seems to depend on the problem, and possibly on budget depth.** This is
+   a hypothesis, untested:
+   - On C2, with both models, the single agent led early and the team overtook later.
+   - On equation discovery with Haiku, the single agent led at every matched spend.
+   - In Study 2 ($3 per run, 45–105 graded programs per run), matched-spend curves crossed with
+     no consistent pattern.
+4. **No legitimate pooled test exists.** Pooling these rounds formally would be post hoc: the
+   designs, models, budgets and problems differ. Study 2 is the only confirmatory test of team
+   vs single, and its answer is "no difference detected".
+
+## Every other claim
+
+| claim | evidence | status |
+|---|---|---|
+| A team finishes 3–5× sooner | Every round: Opus 1.0 vs 3.8 h; Haiku 0.7–0.8 vs 3.8–4.2 h; Study 1 0.4–0.7 vs 2–3 h; Study 2 3.2–4.1× | **supported** (a design property) |
+| Iterating on shared work beats independent attempts (`best-of-n`) | Opus C2 p = 0.05, Haiku C2 p < 0.001, Haiku C1 p < 0.001, same direction every time | **supported** on C2/C1 with two models; not re-tested in Study 2 |
+| Layout matters (flat vs islands vs swarm) | Opus iteration 2: all within 0.0024 (p > 0.29). Haiku all-configurations: within ±0.002. Study 1: islands −0.01 sd (−0.44 to +0.42) | **no difference detected** in three rounds; differences above ≈ 0.4 sd unlikely on those problems |
+| Dynamic (adaptive) stage allocation helps | See below | **no gain detected** in three rounds; the mechanism was barely exercised |
+| Fewer builds hurts (fixed shares, 55% build) | −0.0046, n = 4, p = 0.06, one of many tests | not established |
+| Shipping code between islands hurts | Night 1, n = 2–3, p = 0.11, not reproduced | not established |
+| Lower build effort is much cheaper (Sonnet) | $0.11 vs $1.05 per build; quality not worse in one run each | cost **solid**; quality descriptive |
+| Cheap models can run the loop | Haiku at about 1/50 of Opus's cost per candidate | **supported** |
+
+**Dynamic (adaptive) allocation, after the first result.** The policy rates each stage's need with
+one model call, then shifts agents while the board is stalled or builds keep failing. It was tested
+three times:
+1. **All configurations** (C2, n = 4): +0.0027 over flat, p = 0.15. It "looked best".
+2. **Follow-up check** (24 more runs): C2 +0.0001 (n = 10 vs 16, p = 0.49); C1 −0.0001 (p = 0.63).
+   The early lead did not hold.
+3. **Study 1** (pre-registered, van der Pol and equation discovery, 16 runs each): +0.11 sd vs flat
+   (95% interval −0.31 to +0.53, Holm p = 1.0).
+
+It was then left out of Study 2, so that the budget could power the team vs single comparison.
+
+The deeper problem is that the policy barely adapts. Across all 53 adaptive runs on four
+problems (49 flat-adaptive, 4 swarm-adaptive), the up-front ratings put build at 61–80% of tasks.
+All 17 flat-adaptive runs on C1 and C2 gave the identical rating. Usually the rating was research 2,
+strategy 2, build 3, review 2. On van der Pol it more often rated research 1. So it has never been
+tested on problems whose stage needs truly differ, such as software tasks where research and
+review should matter more. "No gain detected" here means "not yet given a real chance", not
+"shown useless".
+
+## Lessons that hold regardless
+
+- **Benchmarks saturate fast.** Before the screened suite, 8 of 9 problems could not separate
+  configurations. With Sonnet, 4 of 9 new candidates failed the headroom screen.
+- **Graders get gamed.** Red teams beat our first graders by 200–3000×. Candidate code now runs
+  isolated and under an import allowlist.
+- **Measurement must be exactly repeatable.** Graders that use time limits drift with machine
+  load; night 1's single-agent "win" is the likely example. Study 2's graders repeat exactly.
+
+## What would settle the open questions (not run)
+
+1. **Depth.** Does the team pull ahead at larger budgets, where a single agent plateaus? For
+   example Sonnet at $10–25, or Opus, on problems where single plateaus, pre-registered.
+2. **Software tasks**, Refactory's own target, with hidden tests. This is also where adaptive
+   allocation would get a real test.
+3. **Adaptive allocation** only on problems whose stage needs differ, and only after checking
+   that its ratings actually differ between them.
 
 # Study 2: team of 4 vs one agent, Claude Sonnet 5.5 (2026-12-29; pre-registered, confirmatory)
 
@@ -194,7 +301,8 @@ What the screen shows:
 
 # Re-assessment: what the evidence supports (2026-12-28)
 
-This section supersedes the conclusions in every section below. Those sections are kept as the
+*Superseded by the synthesis at the top (2026-12-29).* At the time, this section superseded the
+conclusions in every section below. Those sections are kept as the
 experiment log, but several of their headline claims overstate the evidence.
 
 ## What was tested

@@ -1,26 +1,37 @@
-# Status / how to resume (updated 2026-12-28, 22:00 UTC)
+# Status / how to resume (updated 2026-12-29)
 
-**Released v0.1.0** (2026-12-28): https://github.com/akashgit/refactory-swarm/releases/tag/v0.1.0.
-MIT. Aimed at coding agents (AGENTS.md); users bring their own problem files (`swarm init problem`,
-`swarm check`). Real-model smoke run on `examples/problems/tsp.py` worked (Haiku).
+**Released v0.2.0** (2026-12-29): https://github.com/akashgit/refactory-swarm/releases/tag/v0.2.0.
+It adds Study 2, Linux isolation for candidate code, the grader-hardening kit
+(`swarm.problems.kit`), 8 screened benchmarks, and a default team size of 4.
 
-**Next (proposed):** establish the open claims on a benchmark suite with headroom. Pilot about 8
-candidate problems first, keep those where the first build closes ≤ 70% of the gap and runs keep
-climbing, then run power-planned comparisons.
+**Current assessment:** RESULTS.md, top section ("Synthesis: what all the studies show"). In
+short:
+- **Supported:**
+  - A team finishes 3–5× sooner at equal dollars.
+  - Iterating on shared work beats independent attempts (`best-of-n`).
+  - The loop runs with Haiku, Sonnet and Opus under a hard dollar cap.
+- **Team vs single quality:**
+  - Study 2 (pre-registered, Sonnet, 5 problems, 140 runs) found no difference: D = +0.10 sd for
+    the team, 95% interval −0.26 to +0.44.
+  - The exploratory rounds disagree by problem. The team was clearly ahead on C2 with Opus and
+    with Haiku, and clearly behind on equation discovery with Haiku.
+- **No difference detected:** layout (three rounds), and adaptive stage allocation (three tests).
+  The adaptive policy's ratings barely varied by problem, so it has not had a real test.
 
-**Current assessment:** RESULTS.md top section. The framework works; the comparison between
-configurations rests on one problem with little headroom and too few runs per configuration, so
-only "iterating beats best-of-N" and "parallel is ~5× faster" are supported. Next step, if
-continued: a benchmark suite with headroom and power-planned run counts (RESULTS.md, last part of
-the re-assessment).
+**Done, nothing running.**
+- Study 2 runs are copied to `runs/study2/` on the Mac (not tracked).
+- The remote CPU workspace is stopped, and the cloud credential copied to it is deleted.
 
-**Done, nothing running.** All-configurations test (36 Haiku runs on C2) and the adaptive
-allocation check (24 runs, C2 + C1) are written up at the top of RESULTS.md. `flat` with `rules` allocation
-is the default as the simplest option, not a proven winner. All runs are copied to
-`runs/` on the Mac (not tracked). The remote CPU workspace is stopped and the ADC credential
-copied to it is deleted.
+**Spend:** ≈ $1648 of the $1750 cap. Study 2, including pilot and screen, cost $502.76.
 
-**Spend:** ≈ $1005 of the $1200 cap.
+**Next (options, none started):**
+1. **Depth:** team vs single at a larger budget on problems where single plateaus, pre-registered.
+   This tests the C2 pattern, where single plateaued after about $6 of $25.
+2. **Software tasks with hidden tests.** This is Refactory's own target, and the place where
+   research, strategy and review should matter. Needs multi-turn build assembly for large
+   programs (CommonMark builds hit the output limit).
+3. **Adaptive allocation, retried properly:** first confirm its ratings differ between problems,
+   then compare it with `rules`.
 
 ## Iteration 2 summary (2026-12-26)
 

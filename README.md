@@ -149,7 +149,8 @@ example problem files.
 
 ## What the experiments do and do not show
 
-Details and numbers are in `RESULTS.md`; its top section, Study 2, is the current assessment.
+Details and numbers are in `RESULTS.md`. Its top section, a synthesis of every study so far, is the
+current assessment.
 
 **What holds up**
 - **Team vs one agent (Study 2).** A team of 4 agents on one board matches one agent on quality at
@@ -169,10 +170,18 @@ Details and numbers are in `RESULTS.md`; its top section, Study 2, is the curren
 (`single`) gives the same quality at the same price if you can wait about 4× longer.
 
 **What is not established**
+- **When a team beats one agent.** The earlier, exploratory rounds disagree by problem.
+  - Clearly ahead: one problem, C2, with Opus (d ≈ +1.1) and with Haiku (d ≈ +0.7). There the
+    single agent plateaued while teams kept climbing, so larger budgets may favour the team.
+  - Clearly behind: equation discovery with Haiku (d ≈ −1.4).
+  - Neither pattern has been tested in a pre-registered study.
 - **Small quality differences.** "Not detected" is not "no effect". Differences smaller than about
   0.44 sd in the team's favour or 0.26 sd in the single agent's remain possible.
 - **Layouts and stage allocation.** That any layout (`flat`, `islands`, `swarm`) or stage-allocation
   policy beats another. Study 1 (Haiku, 2 problems) found all within about ±0.4 sd of `flat`.
+  - Adaptive stage allocation was tested three times, and no gain was detected.
+  - Its up-front ratings, however, barely differed between problems: builds got 61–80% of tasks
+    every time. So it has not had a real test.
 - **Other models, budgets and team sizes.** Study 2 used Sonnet 5.5, $3 per run and 4 agents.
 - **Software tasks.** Refactory's own target, software tasks where research, strategy and review
   should matter more, is untested. Study 2's problems are optimisation, search, control and
