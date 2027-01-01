@@ -15,6 +15,12 @@ Good fit: anything with an automatic, fast, higher-is-better score and room to i
 heuristics, optimisation, compression, or performance tuning. Poor fit: tasks without an automatic
 score, or where the first attempt is already near the best possible.
 
+The same team method is also built into [Refactory](https://github.com/boston-harness-group/refactory).
+There it runs as `refactory optimize <package>/<mode> --strategy team`, or as
+`refactory design ... --mode team_design/design` for software changes graded by approved tests.
+If the user works in Refactory, use it there. This repository runs standalone problem files and the
+studies.
+
 ## Rules you must follow
 
 1. **Every real run spends the user's money** on model calls. Before a real run:

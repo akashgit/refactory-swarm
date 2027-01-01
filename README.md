@@ -16,6 +16,17 @@ arranged, and how their time is split across stages, are both configurable.
 - **Not shown.** That a team gives *better* answers in general: it depends on the problem. Also,
   no layout or stage-allocation policy has been shown to beat another.
 
+**Now part of Refactory.** Since 2027-01-01 the team method is built into
+[Refactory](https://github.com/boston-harness-group/refactory). It is opt-in, and Refactory's
+normal runs are unchanged. There are three routes:
+- `refactory optimize <package>/<mode> --strategy team` puts a team on a scored search;
+- `refactory design "<what you want>" --check "<test command>" --mode team_design/design` has a
+  team build a design run's first attempt, graded by tests you approve;
+- a Swarm problem file becomes a Refactory package.
+
+See Refactory's [team section](https://github.com/boston-harness-group/refactory/blob/main/refactory/docs/outer-loop.md#the-team---strategy-team).
+This repository stays the research prototype and the home of the studies.
+
 **Status:** research prototype. Everything below runs, has tests, and has been used in the
 studies. It has been tested on optimisation, search, control and synthesis problems with
 automatic scores, not yet on everyday software tasks.
@@ -207,9 +218,12 @@ current assessment.
   - Its up-front ratings, however, barely differed between problems: builds got 61–80% of tasks
     every time. So it has not had a real test.
 - **Other models, budgets and team sizes.** Study 2 used Sonnet 5.5, $3 per run and 4 agents.
-- **Software tasks.** Refactory's own target, software tasks where research, strategy and review
-  should matter more, is untested. Study 2's problems are optimisation, search, control and
-  synthesis tasks with automatic scores.
+- **Software tasks.** Refactory's own target is software tasks, where research, strategy and
+  review should matter more. The team's quality and speed there are unmeasured. Study 2's
+  problems are optimisation, search, control and synthesis tasks with automatic scores.
+  - Inside Refactory, real runs on small software tasks checked that the process works end to
+    end. The tasks were websites, a calculator built from nothing and a math library.
+  - Those runs did not compare the team with a single agent.
 
 ## Models and cost
 
@@ -265,6 +279,7 @@ tests/           pytest suite (no model calls)
 docs/            design proposal, study protocols, project status
 ```
 
-## License
+## Author and license
 
-MIT, see [`LICENSE`](LICENSE).
+Swarm Refactory was created by **Akash Srivastava**, who also created
+[Refactory](https://github.com/boston-harness-group/refactory). MIT, see [`LICENSE`](LICENSE).
